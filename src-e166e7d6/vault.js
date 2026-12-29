@@ -7,10 +7,10 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), C = (r, g, b, k = 1) => new T
 
 /* Настроения: множители к слоям света, прямое солнце на героя и вещи, стекло окна, плафоны, лучи, яркость окружения. */
 const MOODS = {
-  day:    { sun: C(1, .80, .50, 5.4), sky: C(1, .92, .76, 1.9), lamp: C(1, .70, .40, 1.25), key: C(1, .88, .68), keyI: 3.6, glass: C(1.0, .76, .40, 2.0), zenith: C(.80, .84, .86, 1.5), bulb: C(1, .78, .46, 1.9), rays: C(1, .80, .48, .24), env: 1, moon: 0, stars: 0 },
-  sunset: { sun: C(1, .50, .20, 4.2), sky: C(1, .74, .64, 1.8), lamp: C(1, .62, .32, 1.9), key: C(1, .62, .34), keyI: 3.6, glass: C(1.0, .46, .16, 2.9), zenith: C(.72, .40, .56, 1.4), bulb: C(1, .68, .35, 2.2), rays: C(1, .52, .20, .28), env: 1, moon: 0, stars: 0 },
-  night:  { sun: C(.42, .62, 1, 2.6), sky: C(.46, .66, 1, 1.75), lamp: C(1, .64, .32, 2.1), key: C(.62, .78, 1), keyI: 2.3, glass: C(.13, .22, .52, 1.2), zenith: C(.04, .08, .24, 1.2), bulb: C(1, .70, .37, 2.8), rays: C(.40, .60, 1, .18), env: 1, moon: 1, stars: 1 },
-  ruby:   { sun: C(1, .30, .24, 3.8), sky: C(1, .62, .68, 2.0), lamp: C(1, .58, .32, 2.1), key: C(1, .56, .46), keyI: 3.1, glass: C(1.0, .20, .13, 2.3), zenith: C(.36, .07, .22, 1.3), bulb: C(1, .62, .32, 2.4), rays: C(1, .28, .20, .24), env: 1, moon: 0, stars: .4 },
+  day:    { sun: C(1, .80, .50, 5.4), sky: C(1, .92, .76, 2.35), lamp: C(1, .70, .40, 1.25), key: C(1, .88, .68), keyI: 3.6, glass: C(1.0, .72, .34, 1.55), zenith: C(.86, .84, .78, 1.25), bulb: C(1, .78, .46, 1.9), rays: C(1, .80, .48, .24), env: 1, moon: 0, stars: 0 },
+  sunset: { sun: C(1, .50, .20, 4.2), sky: C(1, .74, .62, 2.3), lamp: C(1, .62, .32, 1.9), key: C(1, .62, .34), keyI: 3.6, glass: C(1.0, .46, .16, 2.9), zenith: C(.72, .40, .56, 1.4), bulb: C(1, .68, .35, 2.2), rays: C(1, .52, .20, .28), env: 1, moon: 0, stars: 0 },
+  night:  { sun: C(.42, .62, 1, 2.6), sky: C(.36, .60, 1.05, 2.3), lamp: C(1, .64, .32, 2.1), key: C(.62, .78, 1), keyI: 2.3, glass: C(.13, .22, .52, 1.2), zenith: C(.04, .08, .24, 1.2), bulb: C(1, .70, .37, 2.8), rays: C(.40, .60, 1, .18), env: 1, moon: 1, stars: 1 },
+  ruby:   { sun: C(1, .30, .24, 3.8), sky: C(1, .56, .62, 2.6), lamp: C(1, .58, .32, 2.1), key: C(1, .56, .46), keyI: 3.1, glass: C(1.0, .20, .13, 2.3), zenith: C(.36, .07, .22, 1.3), bulb: C(1, .62, .32, 2.4), rays: C(1, .28, .20, .24), env: 1, moon: 0, stars: .4 },
 };
 /* Мелочь без текстур собрана в одну сетку на узел: цвет, металл, шероховатость — в вершинах. */
 const PAINT = {
@@ -42,7 +42,7 @@ export async function loadVault({ base = 'assets/vault/', renderer }) {
 
   /* ---------- окружение: запечённая панорама зала, те же три слоя ---------- */
   const eqRT = new THREE.WebGLRenderTarget(512, 256, { type: THREE.HalfFloatType, depthBuffer: false }); eqRT.texture.mapping = THREE.EquirectangularReflectionMapping; eqRT.texture.wrapS = THREE.RepeatWrapping;
-  const U = { uLm: { value: lmRT.texture }, uC: { value: [C(1, 1, 1), C(1, 1, 1), C(1, 1, 1)] }, uSh: { value: C(1, 1, 1) } }, UX = { uLm: U.uLm, uC: { value: [C(1, .86, .66, 1.75), C(0, 0, 0), C(1, .64, .32, 1.3)] }, uSh: U.uSh }, uTime = { value: 0 }, uBend = { value: 0 }, uShake = { value: V(0, 0, 0) }, uBulb = { value: C(1, 1, 1) }, uRay = { value: C(1, 1, 1) };
+  const U = { uLm: { value: lmRT.texture }, uC: { value: [C(1, 1, 1), C(1, 1, 1), C(1, 1, 1)] }, uSh: { value: C(1, 1, 1) } }, UX = { uLm: U.uLm, uC: { value: [C(1, .86, .66, 1.75), C(0, 0, 0), C(1, .64, .32, 1.3)] }, uSh: U.uSh }, uTime = { value: 0 }, uPlay = { value: 1 }, uBend = { value: 0 }, uShake = { value: V(0, 0, 0) }, uBulb = { value: C(1, 1, 1) }, uRay = { value: C(1, 1, 1) };
   const eqMat = new THREE.ShaderMaterial({ depthTest: false, uniforms: { t: { value: envT }, c: { value: [C(1, 1, 1), C(1, 1, 1), C(1, 1, 1)] } }, vertexShader: VS, fragmentShader: `varying vec2 vUv; uniform sampler2D t; uniform vec3 c[3];
     vec3 g(float i) { float y = clamp(vUv.y, .003, .997); vec3 q = texture2D(t, vec2(fract(vUv.x + .25), (y + i) / 3.)).rgb; return q * q * q * 24.; } void main() { gl_FragColor = vec4(g(2.) * c[0] + g(1.) * c[1] + g(0.) * c[2], 1.); }` });
   const pm = new THREE.PMREMGenerator(renderer); let pmRT = null; const bakeEnv = m => { eqMat.uniforms.c.value[0].copy(m.sun).multiplyScalar(.6); eqMat.uniforms.c.value[1].copy(m.sky).multiplyScalar(.95); eqMat.uniforms.c.value[2].copy(m.lamp).multiplyScalar(.9); pass(eqMat, eqRT); pmRT = pm.fromEquirectangular(eqRT.texture, pmRT); };
@@ -114,14 +114,14 @@ export async function loadVault({ base = 'assets/vault/', renderer }) {
       for (int i = 0; i < 2; i++) { float f = float(i), n = 9. + f * 6., x = vP.x * n + f * 3.7, b = floor(x), H = (.07 + .20 * h(vec2(b, f + 3.)) - f * .035) * (1. - .35 * abs(vP.x)); float t = fract(x) - .5; H += step(abs(t), .22) * .035 + step(abs(t), .06) * .05 * step(.5, h(vec2(b, 9.))); vec3 bc = mix(glass, zen, .5) * mix(.52, .30, f); vec2 w = vec2(fract(x * 4.), fract(y * 46.)); float lit = step(.62, h(vec2(floor(x * 4.), floor(y * 46.) + f * 31.))) * step(.3, w.x) * step(.4, w.y) * moon; bc += lit * vec3(1.2, .72, .28); if (y < H) c = bc; }
       vec2 cell = vec2(floor(a), floor(r * 4.)); c *= .90 + .16 * h(cell) + .05 * sin(vP.x * 60. + vP.y * 23.); gl_FragColor = vec4(c, 1.); }` });
 
-  /* лучи: косые полотна вдоль солнца, шум по ширине */
+  /* лучи: косые полотна вдоль солнца, шум по ширине; у самой камеры тают, иначе весь кадр в молоке */
   const rays = (() => {
     const pos = [], uv = [], ix = []; const S = [[-1.3, 7.3, 3.2], [1.2, 7.7, 3.0], [-.4, 8.6, 5.0], [.6, 9.5, 3.4]];
     S.forEach(([x, y, w], i) => { const L = (y - .05) / -SUN.y, o = V(x, y, -9.75), e = o.clone().addScaledVector(SUN, L); for (const [p, v] of [[o, 0], [e, 1]]) for (const s of [-1, 1]) { pos.push(p.x + s * w / 2 * (1 + v * .1), p.y, p.z); uv.push(s * .5 + .5 + i * 2, v); } const b = i * 4; ix.push(b, b + 2, b + 1, b + 1, b + 2, b + 3); });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
-    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime, uRay }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 vUv; uniform float uTime; uniform vec3 uRay;
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime, uRay, uPlay }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying vec2 vUv; varying vec3 vE; void main() { vUv = uv; vec4 p = modelViewMatrix * vec4(position, 1.); vE = p.xyz; gl_Position = projectionMatrix * p; }', fragmentShader: `varying vec2 vUv; varying vec3 vE; uniform float uTime, uPlay; uniform vec3 uRay;
       float h(float x) { return fract(sin(x * 91.7) * 4375.5); } float n(float x) { float i = floor(x), f = fract(x); return mix(h(i), h(i + 1.), f * f * (3. - 2. * f)); }
-      void main() { float s = floor(vUv.x / 2.), u = vUv.x - s * 2.; float e = smoothstep(0., .22, u) * (1. - smoothstep(.78, 1., u)); float b = .35 + .65 * smoothstep(.25, .8, n(u * 7. + s * 13. + uTime * .05)) * (.6 + .4 * n(u * 19. - uTime * .08 + s * 5.)); float v = smoothstep(0., .05, vUv.y) * pow(clamp(1. - vUv.y, 0., 1.), 1.15) * (.82 + .18 * n(vUv.y * 5. - uTime * .12 + u * 2.)); gl_FragColor = vec4(uRay * e * b * v, 1.); }` })); m.renderOrder = 8; m.frustumCulled = false; root.add(m); return m;
+      void main() { float s = floor(vUv.x / 2.), u = vUv.x - s * 2.; float e = smoothstep(0., .22, u) * (1. - smoothstep(.78, 1., u)); float b = .35 + .65 * smoothstep(.25, .8, n(u * 7. + s * 13. + uTime * .05)) * (.6 + .4 * n(u * 19. - uTime * .08 + s * 5.)); float v = smoothstep(0., .05, vUv.y) * pow(clamp(1. - vUv.y, 0., 1.), 1.15) * (.82 + .18 * n(vUv.y * 5. - uTime * .12 + u * 2.)); gl_FragColor = vec4(uRay * e * b * v * smoothstep(1.2, 6., length(vE)) * uPlay, 1.); }` })); m.renderOrder = 8; m.frustumCulled = false; root.add(m); return m;
   })();
   /* пылинки в лучах */
   const dust = (() => {
@@ -209,7 +209,7 @@ export async function loadVault({ base = 'assets/vault/', renderer }) {
     if (k >= 1 || Math.abs(k - envK) > .2) { if (envK !== k || k < 1) bakeEnv(cur); envK = k; } if (k >= 1) from = null;
   }
   setMood('day', 1);
-  function setPlay(on) { pipeG.visible = caps.visible = boardG.visible = !on; }   // в игре всё, что висит между камерой и полем, спрятано
+  function setPlay(on) { pipeG.visible = caps.visible = boardG.visible = !on; uPlay.value = on ? .6 : 1; }   // в игре всё, что висит между камерой и полем, спрятано
   function update(dt, t) { uTime.value = t === undefined ? uTime.value + dt : t; const T_ = uTime.value, s = shake * .06; uShake.value.set(Math.sin(T_ * 61) * s, Math.sin(T_ * 73 + 1) * s * .8, Math.sin(T_ * 53 + 2) * s); if (shake > 0) for (let i = 0; i < mouths.length; i++) if (capK[i] <= 0) { M4.makeTranslation(mouths[i].x + uShake.value.x, mouths[i].y - .02 + uShake.value.y, mouths[i].z + uShake.value.z); caps.setMatrixAt(i, M4); caps.instanceMatrix.needsUpdate = true; } }
   return { root, envMap, update, setMood, setPlay, moods: Object.keys(MOODS), sun, board, pipes, exterior, makeSilo, rays, dust, get mood() { return mood; } };
 }

@@ -86,13 +86,13 @@ function events(now) {
     case 'switch': sound.play('switch'); coins.setActive(e.type); coins.pulse(b.x, b.z); fx.ring(b.x, core.height(b.x, b.z) + .1, b.z, 2.6, GLOWS[e.type], .5); break;
     case 'silo': { const m = silos.find(x => x.type === e.type), o = core.siloOf(e.type); m.flash('full'); m.full = now; sound.play('silo_full'); setTimeout(() => sound.play('quack_happy', { v: .7 }), 420); if (!core.done && duck.play) duck.play('cheer'); ui.siloFull(e.type); stage.shake(.4); buzz([20, 50, 30]); fx.burst(o.x, 2.2, o.z, GLOWS[e.type], 60, 4, .16); log('event', 'silo', TYPES[e.type].key); if (!core.done) { later.offers++; later.t = .62; } break; }
     case 'seen': sound.play('treasure', { v: .4 }); fx.burst(e.x, .8, e.z, white, 14, 1.8, .12); break;
-    case 'find': { sound.play(e.id === 'chest' || e.id === 'safe' ? 'chest' : 'treasure'); ui.treasure(e.id); setTimeout(() => sound.play('quack_happy', { v: .55 }), 260); if (props) props.collect(e.n); fx.burst(e.x, .7, e.z, white, 40, 4, .16); fx.ring(e.x, .5, e.z, 2.2, GLOWS[GOLD], .6); stage.shake(.4); buzz([12, 30, 12]); log('event', 'find', e.id); break; }
+    case 'find': { sound.play(e.id === 'chest' || e.id === 'safe' ? 'chest' : 'treasure'); ui.treasure(e.id); setTimeout(() => sound.play('quack_happy', { v: .55 }), 260); if (props) props.collect(e.n); fx.burst(e.x, .7, e.z, white, 40, 4, .16); fx.ring(e.x, .5, e.z, 2.2, GLOWS[GOLD], .6); stage.shake(.45); stage.kick(.9); freeze = .07; buzz([12, 30, 12]); log('event', 'find', e.id); break; }
     case 'avalanche': aval = Math.min(1, aval + e.n / 500); break;
     case 'win': win(); break;
   }
   core.ev.length = 0;
 }
-let aval = 0; const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
+const tray = { k: 0 }; let aval = 0; const buzz = p => { try { navigator.vibrate && navigator.vibrate(p); } catch {} };
 function offer() { const o = UPGRADES.filter(u => core.up[u] < C.UP_MAX); if (!o.length) return; const k = core.silos.filter(s => s.full).length + level * 2; choice = [o[k % o.length], o[(k + 1 + (level & 1)) % o.length]].filter((v, i, a) => a.indexOf(v) === i); go('choice'); sound.play('card'); ui.choice(choice.map(id => ({ id, level: core.up[id], from: upVal(id, core.up[id]), to: upVal(id, core.up[id] + 1) }))); }
 const upVal = (id, n) => id === 'magnet' ? +(C.MAG_R + C.UP.magnet.r * n).toFixed(1) : id === 'tower' ? C.CAP + C.UP.tower.cap * n : id === 'fins' ? Math.round(100 + C.UP.fins.k * 100 * n) : +(C.BOMB_R + C.UP.bomb.r * n).toFixed(1);
 function win() {
@@ -137,6 +137,7 @@ function step(real) {
 }
 function finish(dt, real, cine) {
   const b = core.b; duck.update(dt); if (!cine) { duck.root.updateMatrixWorld(true); duck.mount.getWorldPosition(MT); MT.x = MT.x * .5 + cur.x * .5; MT.z = MT.z * .5 + cur.z * .5; coins.mount = MT; } else coins.mount = null;
+  if (props && props.tray) { const on = !cine && core.tower.length > 0, k = tray.k += ((on ? 1 : 0) - tray.k) * (1 - Math.exp(-dt * 16)); if (!props.tray.parent) duck.mount.add(props.tray); props.tray.visible = k > .02; props.tray.scale.setScalar(Math.max(.01, k)); }
   const act = !cine && screen === 'play' && core.left[core.active] > 0 && !core.full; coins.fxUpdate(dt, b.x, b.z, core.magR() * 1.05, act); if (!cine) fx.magnet(dt, b, core.magR(), GLOWS[core.active], core.height, act && near[core.active] > 0);
   for (const s of silos) { if (s.full) s.lid(Math.min(1, (performance.now() / 1000 - s.full) / .35)); s.select(core.active === s.type && !s.full); s.update(dt); } vault.update(dt, stage.time); if (props) props.update(dt, stage.time, core); coins.update(dt, cam); if (!cine) twinkle(dt); fx.update(dt); sound.update(real); stage.render(real);
 }
@@ -146,6 +147,6 @@ let tw = 0; function twinkle(dt) { tw += dt * 9; while (tw > 1) { tw--; for (let
 /* ── хук для проверки: любой экран и уровень вызовом, прогон без rAF ── */
 window.ZOLOTOY_PRUD = {
   state: () => ({ screen, level: level + 1, time: +core.time.toFixed(2), tower: core.tower.length, cap: core.cap(), active: TYPES[core.active].key, left: [...core.left], silos: core.silos.map(s => [TYPES[s.type].key, s.got, s.total]), b: { x: +core.b.x.toFixed(2), y: +core.b.y.toFixed(2), z: +core.b.z.toFixed(2), deep: +core.b.deep.toFixed(2), speed: +core.b.speed.toFixed(2) }, coins: coins.count(), up: { ...core.up }, q: stage.q, ms: +avgF.toFixed(1), calls: stage.R.info.render.calls, tris: stage.R.info.render.triangles }),
-  play: n => { load(n - 1); go('play'); }, goto: s => { if (s === 'result' && !res) res = { index: level, time: 71, stars: 3, best: 84, coins: core.N, dives: 9, finds: ['chest'], last: false }; if (s === 'choice') { go('play'); offer(); } else go(s); }, drive: (sec, f = 1 / 60) => { for (let t = 0; t < sec; t += f) step(f); }, hold: (x, z) => { input.on = true; input.read = o => { o.x = x; o.z = z; }; }, bomb: () => { core.in.bomb = true; }, pick, unlockAll: (b = true) => { save.unlockAll = b; store(); }, get core() { return core; }, stage, get coins() { return coins; }, get duck() { return duck; }, get vault() { return vault; }, get cinema() { return cinema; }, get ui() { return ui; }, get fx() { return fx; }, THREE,
+  play: n => { load(n - 1); go('play'); }, goto: s => { if ((s === 'result' || s === 'outro') && !res) res = { index: level, time: 71, stars: 3, best: 84, coins: core.N, dives: 9, finds: ['chest'], last: false }; if (s === 'choice') { go('play'); offer(); } else go(s); }, drive: (sec, f = 1 / 60) => { for (let t = 0; t < sec; t += f) step(f); }, hold: (x, z) => { input.on = true; input.read = o => { o.x = x; o.z = z; }; }, bomb: () => { core.in.bomb = true; }, pick, unlockAll: (b = true) => { save.unlockAll = b; store(); }, get core() { return core; }, stage, get coins() { return coins; }, get duck() { return duck; }, get vault() { return vault; }, get cinema() { return cinema; }, get ui() { return ui; }, get fx() { return fx; }, THREE,
 };
 boot().catch(e => { console.error(e); const l = $('load'); if (l) l.textContent = 'Не загрузилось: ' + e.message; });

@@ -74,14 +74,14 @@ export function createCinema({ THREE, stage, duck, vault, coins, sound, ui, fx, 
 
   /* ══ камера: ключи [t, глаз xyz, цель xyz, fov, крен]. Кривая Эрмита по неровным отсечкам — скорость не рвётся внутри плана ══ */
   const KV = new Float32Array(8);
-  function curve(keys, t, still) {
+  function curve(keys, t, still, soft) {
     const n = keys.length; let i = 0; while (i < n - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1] || a, h = b[0] - a[0] || 1, u = sat((t - a[0]) / h), u2 = u * u, u3 = u2 * u, p = keys[i - 1], q = keys[i + 2];
-    for (let k = 0; k < 8; k++) { const va = a[k + 1] ?? (k === 6 ? 50 : 0), vb = b[k + 1] ?? (k === 6 ? 50 : 0), s = (vb - va) / h; let ma = p ? (vb - p[k + 1 in p ? k + 1 : k + 1] || 0) : s, mb; ma = p ? (vb - (p[k + 1] ?? va)) / (b[0] - p[0]) : s; mb = q ? ((q[k + 1] ?? vb) - va) / (q[0] - a[0]) : still ? 0 : s; KV[k] = (2 * u3 - 3 * u2 + 1) * va + (u3 - 2 * u2 + u) * h * ma + (-2 * u3 + 3 * u2) * vb + (u3 - u2) * h * mb; }
+    for (let k = 0; k < 8; k++) { const va = a[k + 1] ?? (k === 6 ? 50 : 0), vb = b[k + 1] ?? (k === 6 ? 50 : 0), s = (vb - va) / h; let ma, mb; ma = p ? (vb - (p[k + 1] ?? va)) / (b[0] - p[0]) : soft ? 0 : s; mb = q ? ((q[k + 1] ?? vb) - va) / (q[0] - a[0]) : still ? 0 : s; KV[k] = (2 * u3 - 3 * u2 + 1) * va + (u3 - 2 * u2 + u) * h * ma + (-2 * u3 + 3 * u2) * vb + (u3 - u2) * h * mb; }
     return KV;
   }
   const PL = new V3(), CP = new V3();
   function shoot(S, t, real) {
-    const k = curve(S.keys, t, S.still), o = S.rel ? S.rel(t) : null, br = S.breath ?? 1, e = S.still ? 1 - ss(S.t1 - .9, S.t1 - .1, t) : 1, T = run.t, b = br * e;
+    const k = curve(S.keys, t, S.still, S.soft), o = S.rel ? S.rel(t) : null, br = S.breath ?? 1, e = S.still ? 1 - ss(S.t1 - .9, S.t1 - .1, t) : 1, T = run.t, b = br * e * (S.soft ? ss(S.t0, S.t0 + 1.2, t) : 1);
     CP.set(k[0], k[1], k[2]); PL.set(k[3], k[4], k[5]); if (o) { CP.add(o); PL.add(o); }
     CP.x += b * (.018 * Math.sin(T * 1.13) + .01 * Math.sin(T * 2.31 + 1)); CP.y += b * (.016 * Math.sin(T * 1.37 + 2) + .008 * Math.sin(T * 2.9)); PL.x += b * .02 * Math.sin(T * .91 + 4); PL.y += b * .02 * Math.sin(T * 1.21 + 1);
     quake *= Math.exp(-real * 5.5); if (quake > .002) { const q = quake * e, w = stage.time * 31; CP.x += Math.sin(w * 1.3) * q * .09; CP.y += Math.sin(w * 1.7 + 1) * q * .09; PL.x += Math.sin(w * 1.1 + 2) * q * .07; PL.y += Math.sin(w * 1.5) * q * .07; }
@@ -115,12 +115,19 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
 
   /* ключ барона: свет от камеры, сверху-сбоку; без тени. Лампа есть всегда (иначе материалы пересобираются посреди кадра), вне кино — ноль */
   const key = new THREE.DirectionalLight('#ffdcb0', 0); scene.add(key, key.target); const KD = new V3();
-  function keyLight(S, dt) { const p = duck.root.position; key.target.position.set(p.x, p.y + .8, p.z); KD.copy(cam.position).sub(key.target.position).normalize(); const sx = S.side ?? 1; key.position.copy(key.target.position).addScaledVector(KD, 5).add(V.set(KD.z * 2.6 * sx, 3.0, -KD.x * 2.6 * sx)); key.intensity = damp(key.intensity, S.key ?? 1.5, 12, dt); }
+  function keyLight(S, dt) { const p = duck.root.position; key.target.position.set(p.x, p.y + .8, p.z); KD.copy(cam.position).sub(key.target.position).normalize(); const sx = S.side ?? 1; key.position.copy(key.target.position).addScaledVector(KD, 5).add(V.set(KD.z * 2.6 * sx, 3.0, -KD.x * 2.6 * sx)); key.intensity = damp(key.intensity, S.key ?? 1.5, S.keyR ?? 12, dt); }
+
+  /* трубы и трамплин в игре спрятаны (vault.setPlay). Переключаем только под склейкой: за стеной монет и на резаном плане, а не в кадре стыка */
+  const playSet = on => { if (vault.setPlay) vault.setPlay(on); };
+
+  /* Прогрев: то, что ещё не показывали (южная стена, крышки колб, находки уровня, свои монеты), собирает шейдеры на стоячем кадре, а не посреди прыжка */
+  function warm() { const off = [], cull = [], R = stage.R, t = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: stage.q >= 1 ? 4 : 0 }); scene.traverse(o => { if (!o.visible) { off.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
+    try { R.setRenderTarget(t); R.render(scene, cam); } catch (e) { console.warn('кино: прогрев', e.message); } R.setRenderTarget(null); t.dispose(); for (const o of off) o.visible = false; for (const o of cull) o.frustumCulled = true; }
 
   /* ══ запуск ленты ══ */
   function start(def) {
     // обещание прерванной ленты не исполняется: иначе main.js уйдёт в игру посреди новой
-    core = api.core; quake = 0; skipT = -1; for (const p of flies) p.on = false; for (const p of drops) p.on = false; if (!O.active) near0 = coins.near; coins.near = Math.min(near0, .62); if (def.dur !== 1e9) { capT.fill(-1); vault.pipes.reset && vault.pipes.reset(); } O.active = true;
+    if (def.dur !== 1e9) warm(); core = api.core; quake = 0; skipT = -1; for (const p of flies) p.on = false; for (const p of drops) p.on = false; if (!O.active) near0 = coins.near; coins.near = Math.min(near0, .62); if (def.dur !== 1e9) { capT.fill(-1); vault.pipes.reset && vault.pipes.reset(); } O.active = true;
     run = { t: 0, ci: 0, cues: [], shots: [], grade: { ...G0 }, lb: 1, rate: null, tick: null, ...def }; run.cues.sort((a, b) => a[0] - b[0]); run.dur = run.dur ?? run.shots[run.shots.length - 1].t1; run.shots.forEach((s, i) => { s.t0 = s.t0 ?? s.keys[0][0]; s.t1 = s.t1 ?? (run.shots[i + 1] ? run.shots[i + 1].keys[0][0] : run.dur); });
     return new Promise(r => { run.resolve = r; });
   }
@@ -137,7 +144,7 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
     if (pool) toLevel(); else core = api.core; core.setBase(0); for (let c = 0; c < NC; c++) core.hv[c] = core.n[c] * C.DH; if (skipT >= 0) api.show();
     core.fresh.fill(1); setSkirt(-9); drift.n = 0; flush(drift); propsVis(true); hatOn(); duck.look(null); duck.face('calm'); if (!stub) duck.stop({ fade: skipT >= 0 ? .001 : .25 });
     put(core.b.x, core.b.y, core.b.z, core.b.dir); try { vault.pipes.shake(0); } catch {} tilt(0); quiet(); restore();
-    const g = gamePose(); quake = 0; cam.position.copy(g.pos); cam.up.set(0, 1, 0); cam.lookAt(g.look); cam.fov = g.fov; cam.updateProjectionMatrix(); for (const p of flies) p.on = false; drawNear(0); ui.letterbox(0); lbNow = 0; coins.near = near0; key.intensity = 0; hall(true); vault.exterior.light(0); capT.fill(-1); if (vault.pipes.reset) for (let i = 0; i < 5; i++) vault.pipes.burst(i, 1);
+    const g = gamePose(); quake = 0; cam.position.copy(g.pos); cam.up.set(0, 1, 0); cam.lookAt(g.look); cam.fov = g.fov; cam.updateProjectionMatrix(); for (const p of flies) p.on = false; drawNear(0); ui.letterbox(0); lbNow = 0; coins.near = near0; key.intensity = 0; hall(true); vault.exterior.light(0); capT.fill(-1); vault.pipes.reset && vault.pipes.reset(); playSet(true);
   }
   const FLOWS = ['swim', 'rumble', 'avalanche', 'pour', 'suck'], flow = {}; const setFlow = (n, v) => { flow[n] = v; }; const quiet = () => { for (const n of FLOWS) { flow[n] = 0; sound.flow(n, 0); } };
   const restore = () => { const f = stage.grade.fade; Object.assign(stage.grade, G0); if (skipT >= 0) stage.grade.fade = f; };
@@ -147,11 +154,11 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
      t0 — начало стены; from — [глаз, цель, fov] последнего плана беды. Возвращает реплики, план и такт */
   function landing(t0, from, L, D = 3.5) {
     const at = t0 + .30, end = t0 + D, lvl = () => { const m = L.order, r = []; for (const k of m) for (let q = 0; q < Math.ceil((L.mix[k] || .15) * 10); q++) r.push(k); return r; };
-    const own = lvl(), pickOwn = () => own[Math.random() * own.length | 0], b0 = api.core.b, bx = b0.x, bz = b0.z; core = api.core; const g = gamePose(), gp = g.pos, gl = g.look, S = { still: true, lod: .5, t0, t1: end, free: true, twinkle: 20, keys: [[t0, ...from[0], ...from[1], from[2], 0], [at, bx + .3, 3.5, bz + 2.6, bx, 1.15, bz, 50, 0], [t0 + 1.5, bx + .5, 2.95, bz + 3.0, bx, 1.05, bz, 46, -.015], [t0 + 2.3, bx + .3, 3.5, bz + 3.7, bx, .95, bz - .15, 48, 0], [end, gp.x, gp.y, gp.z, gl.x, gl.y, gl.z, g.fov, 0]] };
-    let sea1 = 0, swapped = false, popped = false; const N = drift.max, dr = new Float32Array(N * 3);
+    const own = lvl(), pickOwn = () => own[Math.random() * own.length | 0], b0 = api.core.b, bx = b0.x, bz = b0.z; core = api.core; const g = gamePose(), gp = g.pos, gl = g.look, S = { still: true, lod: .26, t0, t1: end, free: true, twinkle: 20, keys: [[t0, ...from[0], ...from[1], from[2], 0], [at, bx + .3, 3.5, bz + 2.6, bx, 1.15, bz, 50, 0], [t0 + 1.5, bx + .5, 2.95, bz + 3.0, bx, 1.05, bz, 46, -.015], [t0 + 2.3, bx + .3, 3.5, bz + 3.7, bx, .95, bz - .15, 48, 0], [end, gp.x, gp.y, gp.z, gl.x, gl.y, gl.z, g.fov, 0]] };
+    let sea1 = 0, swapped = false, popped = false, sat0 = null; const N = drift.max, dr = new Float32Array(N * 3);
     const cues = [
       [t0, () => { wall(165, .42, pickOwn); sound.play('splash', { v: 1 }); setFlow('avalanche', 1); shake(.8); }],
-      [at, () => { toLevel(); core.setBase(SEA - .02); for (let c = 0; c < NC; c++) core.hv[c] = core.base[c] + core.n[c] * C.DH; swapped = true; propsVis(true); sea1 = SEA; hatOn(); duck.look(null); duck.face('calm'); act('float', { fade: 0 }); put(bx, -3, bz, .35);
+      [at, () => { toLevel(); playSet(true); core.setBase(SEA - .02); for (let c = 0; c < NC; c++) core.hv[c] = core.base[c] + core.n[c] * C.DH; swapped = true; propsVis(true); sea1 = SEA; hatOn(); duck.look(null); duck.face('calm'); act('float', { fade: 0 }); put(bx, -3, bz, .35);
         for (let i = 0; i < N; i++) { const cl = i < N * .8; dr[i * 3] = cl ? bx + rn(-3.6, 3.6) : rn(-7.5, 7.5); dr[i * 3 + 1] = cl ? bz + rn(-5.5, 3.2) : rn(-9.8, 9.8); dr[i * 3 + 2] = Math.random(); } }],
       [at + .28, () => { popped = true; act('popout', { fade: 0 }); sound.play('splash', { v: .8 }); shake(.35); burstGold(bx, bz, 34, pickOwn); }],
       [at + .42, () => sound.play('quack_shock', { v: .7 })],
@@ -161,8 +168,8 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
       [end - .55, () => sound.play('coin', { type: TYPES[own[0]].key, v: .4 })],
     ];
     const tick = (t, dt) => {
-      if (t < t0) return; const k = sat((t - at) / 2.15), e = 1 - Math.pow(1 - k, 1.7); setFlow('avalanche', swapped ? .85 * (1 - ss(.55, 1, k)) : 1); setFlow('rumble', .5 * (1 - k)); lbWant = 1 - ss(end - 1.0, end - .2, t);
-      grade({ exposure: mix(1, G0.exposure, k), warm: mix(.6, G0.warm, k), bloom: mix(.34, G0.bloom, k), vignette: mix(.5, G0.vignette, k) }); if (!swapped) return;
+      if (t < t0) return; S.key = 1.5 * (1 - ss(end - 1.1, end - .3, t)); S.lod = mix(.26, 1, ss(t0 + 1.2, end - .5, t)); const k = sat((t - at) / 2.15), e = 1 - Math.pow(1 - k, 1.7); setFlow('avalanche', swapped ? .85 * (1 - ss(.55, 1, k)) : 1); setFlow('rumble', .5 * (1 - k)); lbWant = 1 - ss(end - 1.0, end - .2, t);
+      grade({ exposure: mix(1, G0.exposure, k), warm: mix(.6, G0.warm, k), bloom: mix(.34, G0.bloom, k), vignette: mix(.5, G0.vignette, k), sat: mix(sat0 ??= run.grade.sat ?? G0.sat, G0.sat, k) }); if (!swapped) return;
       sea1 = Math.max(0, SEA * (1 - e) - .0); const ba = core.base; for (let c = 0; c < NC; c++) { const d = Math.hypot(CX[c], CZ[c] - 1.5), f = Math.max(0, sea1 - (.55 * k * (1 - k) * 4) * Math.exp(-d * d / 9) + .05 * (1 - k) * Math.sin(CX[c] * 1.4 + CZ[c] + t * 5)); if (f !== ba[c]) { ba[c] = k >= 1 ? 0 : f; } } relax(.35);
       setSkirt(k >= 1 ? -9 : sea1 - .02);
       // плавучие монеты кружат к сливу и тонут вместе с морем
@@ -195,7 +202,7 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
     const cues = [], shots = [], d = atDoor ? DOOR : 0, dr = atDoor ? door(cues) : null; if (dr) shots.push(dr.shot); atDoor = false; const T = (t, f) => cues.push([d + t, f]), tip = vault.board.tip, by = tip.y, K = (...ks) => ks.map(k => [k[0] + d, ...k.slice(1)]);
     const A2 = 2.6, A3 = 5.0, A4 = 7.8, A5 = 11.0, A6 = 13.9;                      // начала планов
     let mode = 'walk', walk = tip.z - 2.35, tau = 0, dived = false, jump = 0, bounce = 0; const F = 1.33, D0 = { x: 0, y: by, z: tip.z - .1 }, D1 = { z: -1.55 };
-    newPool(); core = api.core; propsVis(false); duck.root.visible = true; hatOn();
+    newPool(); core = api.core; propsVis(false); duck.root.visible = true; hatOn(); T(0, () => playSet(false));
     /* 1. Море золота; наверху, на доске, — маленькая гордая фигурка */
     shots.push({ keys: K([0, 1.25, 1.03, 6.7, .1, 1.7, -3, 58, .03], [1.1, .85, 1.12, 5.1, .05, 2.6, -5, 57, .01], [A2, -.35, 2.3, 1.9, 0, 5.6, -6.4, 52, -.01]), twinkle: 42 });
     T(0, () => { sound.music('cinema_calm'); act('board_walk', { loop: true, fade: 0 }); }); T(.25, () => { { const h = Math.tan(cam.fov * PI / 360); fly(GOLD, -h * .75, h * 1.05, -1.05, .05, -.55, .35, .5, 2); fly(GOLD, h * .55, h * 1.5, -1.7, -.1, -1.0, .2, .5, 2.4); } });
@@ -253,7 +260,7 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
   /* ══════════ Короткие заставки 2–5: ~5,8 с ══════════ */
   function introN(i, L) {
     const cues = [], shots = [], d = atDoor ? DOOR : 0, dr = atDoor ? door(cues) : null; if (dr) shots.push(dr.shot); atDoor = false; const T = (t, f) => cues.push([d + t, f]), K = (...ks) => ks.map(k => [k[0] + d, ...k.slice(1)]);
-    newPool(); core = api.core; propsVis(false); duck.root.visible = true; hatOn(); const X = api.core.b.x, Z = Math.min(api.core.b.z, 6.6), open = [0, 0, 0, 0, 0], G = GAGS[(i - 1) % GAGS.length]({ T, K, shots, X, Z, open, L }), end = landing(d + G.end, G.from, L, 3.1); shots.push(end.shot); cues.push(...end.cues); T(0, () => sound.music('cinema_calm'));
+    newPool(); core = api.core; propsVis(false); duck.root.visible = true; hatOn(); T(0, () => playSet(false)); const X = api.core.b.x, Z = Math.min(api.core.b.z, 6.6), open = [0, 0, 0, 0, 0], G = GAGS[(i - 1) % GAGS.length]({ T, K, shots, X, Z, open, L }), end = landing(d + G.end, G.from, L, 3.1); shots.push(end.shot); cues.push(...end.cues); T(0, () => sound.music('cinema_calm'));
     return start({ shots, cues, rate: t => G.rate ? G.rate(t - d) : 1, tick: (t, dt) => { dr && dr.tick(t); t -= d; lbWant = 1; if (t < 0) return; grade({ exposure: 1, bloom: .32, warm: .3, vignette: .46 }); if (t < G.end + .3) { G.tick(t, dt); for (let q = 0; q < 5; q++) if (open[q]) pour(q, dt, 130, .8); if (open.some(Boolean)) setFlow('avalanche', .7); } end.tick(t + d, dt); } });
   }
   const bang = (i, open, lens = 8) => { burst(i); open[i] = 1; const p = vault.pipes.points[i]; sound.play('pipe_burst', { pan: Math.sign(p.x) * .5 }); fx.burst(p.x, p.y - .2, p.z, WHITE, 26, 3.4, .2); shake(.6); if (lens) atLens(p.x, p.y, p.z, lens, any, .5, .9, 3); };
@@ -299,19 +306,19 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
 
   /* ══════════ Финал: золото возвращается ══════════ */
   function outro(i) {
-    const cues = [], shots = [], T = (t, f) => cues.push([t, f]); core = api.core; const b = core.b, bx = b.x, bz = b.z, g = gamePose(), gp = g.pos.clone(), gl = g.look.clone(), gf = g.fov, silos = api.silos, Ng = silos.find(s => s.type === GOLD), RX = Math.max(-2.2, Math.min(2.2, bx)), RZ = Math.max(-1.5, Math.min(3.2, bz));
+    const cues = [], shots = [], T = (t, f) => cues.push([t, f]); core = api.core; const b = core.b, bx = b.x, bz = b.z, gp = cam.position.clone(), gl = cam.getWorldDirection(new V3()).multiplyScalar(9.8).add(gp), gf = cam.fov, silos = api.silos, Ng = silos.find(s => s.type === GOLD), RX = Math.max(-2.2, Math.min(2.2, bx)), RZ = Math.max(-1.5, Math.min(3.2, bz));
     newPool({ depth: -.5, spare: [[GOLD, 1500], [COPPER, 1], [SILVER, 1], [EMERALD, 1], [RUBY, 1]] }); sea.level = -.5; sea.swell = 0; propsVis(false); hatOn(); duck.look(null); let mode = 'cheer', tau = 0, lidK = 0, front = 0, jet = 0, flash = false; const rot0 = duck.root.rotation.y, mx = Ng ? Ng.root.position.x : 0, mz = Ng ? Ng.root.position.z : -9; for (const s of silos) s.full = 0;
     P.x = bx; P.z = bz; P.y = 0; P.r = rot0; const E2 = 2.15, E3 = 3.75, F = 1.02, S3 = { x: 0, z: -1.2 };
-    shots.push({ free: true, keys: [[0, gp.x, gp.y, gp.z, gl.x, gl.y, gl.z, gf, 0], [1.2, bx + .5, 2.6, bz + 4.0, bx, 1.1, bz - .4, 46, .01], [E2, bx + .3, 1.55, bz + 3.3, bx, 1.6, bz - 1.2, 50, 0]] });
-    T(0, () => { act('cheer', { fade: .2 }); sound.play('quack_happy'); }); T(.55, () => { for (const s of silos) { fx.burst(s.root.position.x, 2.9, s.root.position.z, GLOWS[s.type], 24, 3, .15); } sound.play('silo_full', { v: .6 }); shake(.3); }); T(.8, () => { sound.play('whoosh'); act('dance', { loop: true, fade: .25 }); });
+    shots.push({ free: true, soft: true, lod: .48, keyR: 2.5, keys: [[0, gp.x, gp.y, gp.z, gl.x, gl.y, gl.z, gf, 0], [1.2, bx + .5, 2.6, bz + 4.0, bx, 1.1, bz - .4, 46, .01], [E2, bx + .3, 1.55, bz + 3.3, bx, 1.6, bz - 1.2, 50, 0]] });
+    T(0, () => { playSet(true); act('cheer', { fade: .2 }); sound.play('quack_happy'); }); T(.55, () => { for (const s of silos) { fx.burst(s.root.position.x, 2.9, s.root.position.z, GLOWS[s.type], 24, 3, .15); } sound.play('silo_full', { v: .6 }); shake(.3); }); T(.8, () => { sound.play('whoosh'); act('dance', { loop: true, fade: .25 }); });
     shots.push({ free: true, lod: .48, twinkle: 30, keys: [[E2, 2.0, 1.75, 5.6, .1, 2.3, -5, 58, -.03], [E3, .55, 1.6, 4.9, 0, 2.0, -3, 54, .02]] });
-    T(E2, () => { mode = 'rise'; place(S3.x, S3.z, 0); act('cheer', { fade: 0 }); sound.play('quack_happy', { pitch: 2 }); });
+    T(E2, () => { playSet(false); mode = 'rise'; place(S3.x, S3.z, 0); act('cheer', { fade: 0 }); sound.play('quack_happy', { pitch: 2 }); });
     shots.push({ free: true, lod: .48, twinkle: 30, keys: [[E3, .3, 1.75, 4.2, 0, 1.5, -1, 54, .03], [E3 + 1.0, .1, 2.5, 4.5, 0, 2.1, .5, 58, -.02], [E3 + 1.9, 0, 2.7, 4.8, 0, 2.3, 0, 60, 0]] });
     T(E3, () => { mode = 'runup'; tau = 0; act('swim', { loop: true, fade: 0, speed: 1.3 }); }); T(E3 + .5, () => { mode = 'leap'; tau = 0; act('bomb', { fade: .06, speed: .62, hold: true }); sound.play('jump'); sound.play('whoosh'); });
     const hit = E3 + .5 + F * .86; T(hit, () => { flash = true; sound.play('splash', { v: 1.2 }); sound.play('win'); atLens(0, 1.2, 3.2, 70, () => GOLD, .15, .5, 3); shake(1.2); api.buzz && api.buzz([30, 40, 60]); });
     const dur = hit + .42; let t1 = 0;
     const def = { shots, cues, dur, hold: true, tick: (t, dt) => {
-      lbWant = Math.min(ss(0, .6, t), 1 - ss(dur - .3, dur, t)); lidK = 1 - ss(.45, .7, t); for (const s of silos) { try { s.lid(lidK); } catch {} } grade({ exposure: 1, bloom: .34, warm: .5, vignette: .4, sat: 1.08 });
+      lbWant = Math.min(ss(0, .6, t), 1 - ss(dur - .3, dur, t)); lidK = 1 - ss(.45, .7, t); for (const s of silos) { try { s.lid(lidK); } catch {} } { const e = ss(0, 1.1, t); grade({ exposure: mix(G0.exposure, 1, e), bloom: mix(G0.bloom, .34, e), warm: mix(G0.warm, .5, e), vignette: mix(G0.vignette, .4, e), sat: mix(G0.sat, 1.08, e) }); }
       // золото бьёт из северной колбы и дождём падает в зал
       if (t > .7 && t < E3 + 1.2) { jet += dt * 200; const o = core.siloOf(GOLD); while (jet > 1) { jet--; const a = rn(0, 6.28), q = Math.sqrt(Math.random()), T1 = rn(.9, 1.35), ex = Math.cos(a) * q * 5.2, ez = -1.2 + Math.sin(a) * q * 6.2; spill(GOLD, mx + rn(-.4, .4), 3.1, Math.max(mz, -7.8) + rn(-.2, .3), (ex - mx) / T1, rn(6.5, 9.5), (ez - mz) / T1 * .8); } if (o && Ng) Ng.setFill(Math.round(o.total * (1 - ss(.7, E3 + .6, t))), o.total); setFlow('pour', .9); setFlow('avalanche', ss(1, 2, t) * .7); }
       const lv = mix(-.5, DEPTH, ss(.9, E3 - .2, t)); front = 2 + 16 * ss(.8, 3.0, t); sea.level = lv; sea.swell = ss(2.4, 3.6, t); sea.tilt = t < E3 ? (x, z) => { const D = Math.hypot(x, z + 8) - front; return D > 0 ? -.7 : .32 * Math.exp(-D * D / 2.2) * (1 - ss(2.6, 3.5, t)); } : null; setSkirt(lv > -.25 ? lv + SEA_N * C.DH - .02 : -9);
@@ -349,8 +356,6 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
       return rate;
     },
   };
-  /* Прогрев: то, что игра ещё не показывала (южная стена, крышки колб, свои монеты), собирает шейдеры под экраном загрузки, а не посреди прыжка */
-  { const off = [], cull = [], R = stage.R, t = new THREE.WebGLRenderTarget(32, 32, { type: THREE.HalfFloatType, samples: stage.q >= 1 ? 4 : 0 }); scene.traverse(o => { if (!o.visible) { off.push(o); o.visible = true; } if (o.frustumCulled) { cull.push(o); o.frustumCulled = false; } });
-    try { R.setRenderTarget(t); R.render(scene, cam); } catch (e) { console.warn('кино: прогрев', e.message); } R.setRenderTarget(null); t.dispose(); for (const o of off) o.visible = false; for (const o of cull) o.frustumCulled = true; }
+  warm();
   return O;
 }

@@ -5,17 +5,29 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const KINDS = ['chest', 'piggy', 'crown', 'gramophone', 'safe', 'statue'];
 const OPENS = { chest: true, safe: true };          // открываются и остаются на полу
-const ENV = { chest: 1.05, piggy: .9, crown: 1.2, gramophone: 1.1, safe: 1.05, statue: 1.2 };
+const ENV = { chest: .9, piggy: .7, crown: .95, gramophone: .85, safe: .85, statue: .85 };
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 const span = (t, a, b) => clamp01((t - a) / (b - a));
 const smooth = k => k * k * (3 - 2 * k);
 const outCubic = k => 1 - Math.pow(1 - k, 3);
 const outBack = (k, s = 1.9) => 1 + (s + 1) * Math.pow(k - 1, 3) + s * Math.pow(k - 1, 2);
 
+/* Окно зала в отражении очень яркое: мягко срезаем, чтобы металл не выгорал в белое и был виден рельеф */
+const soft = (sh, k) => sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>',
+  `#include <lights_fragment_maps>
+  #ifdef USE_ENVMAP
+    radiance *= ${k.toFixed(2)} / (${k.toFixed(2)} + max(radiance.r, max(radiance.g, radiance.b)));
+  #endif`);
+function calm(mat, k = 1.2) {
+  mat.onBeforeCompile = sh => soft(sh, k);
+  mat.customProgramCacheKey = () => 'prop-calm' + k;
+  return mat;
+}
+
 /* Блик: светлая полоса, пробегающая по вещи, и тихий контровой кант — чтобы латунь не терялась на золоте */
 function shine(mat, U) {
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U); soft(sh, 1.2);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLoc = position;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLoc;\nuniform float uSweep, uGlint, uRim;')
@@ -68,7 +80,17 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
   const tray = new THREE.Group(); tray.name = 'tray';
   {
     let geo = null; trayGl.scene.traverse(o => { if (o.isMesh) geo = o.geometry; });
-    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#e4e9f0', metalness: 1, roughness: .3, envMapIntensity: 1.25 }));
+    const silver = new THREE.MeshStandardMaterial({ color: '#8d97a8', metalness: .85, roughness: .56, envMapIntensity: .75 });
+    silver.onBeforeCompile = sh => {   // точёные круги на дне: серебро не превращается в белый блин под солнцем
+      soft(sh, .8);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vR;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR = length(position.xz);');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vR;')
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          float groove = smoothstep(.009, .003, abs(vR - .4)) + smoothstep(.007, .002, abs(vR - .2));
+          diffuseColor.rgb *= (.93 + .07 * sin(vR * 190.)) * (1. - .34 * groove) * mix(.72, 1.18, smoothstep(.0, .5, vR));`);
+    };
+    silver.customProgramCacheKey = () => 'prop-tray';
+    const m = new THREE.Mesh(geo, silver);
     m.castShadow = true; m.receiveShadow = true; tray.add(m);
   }
 
@@ -82,21 +104,23 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
     const src = models[f.id], U = { uSweep: { value: -2 }, uGlint: { value: 0 }, uRim: { value: .12 } };
     const skin = shine(new THREE.MeshStandardMaterial({ map: src.map, roughnessMap: src.orm, metalnessMap: src.orm, roughness: 1, metalness: 1, envMapIntensity: ENV[f.id] }), U);
     const velvet = new THREE.MeshStandardMaterial({ color: '#5c0f25', roughness: .95, metalness: 0, envMapIntensity: .35, emissive: new THREE.Color('#ff9a3a'), emissiveIntensity: 0 });
-    const gold = new THREE.MeshStandardMaterial({ map: coinMap, color: '#ffd27a', roughness: .34, metalness: .9, envMapIntensity: 1.2, emissive: new THREE.Color('#ffb22e'), emissiveIntensity: 0 });
+    const gold = calm(new THREE.MeshStandardMaterial({ map: coinMap, color: '#a86c14', roughness: .62, metalness: .66, envMapIntensity: .8, emissive: new THREE.Color('#ffb22e'), emissiveIntensity: 0 }));
+    const paint = new THREE.MeshStandardMaterial({ color: '#1b3b2a', roughness: .62, metalness: 0, envMapIntensity: .7 });
+    const brass = calm(new THREE.MeshStandardMaterial({ color: '#8c5d20', roughness: .56, metalness: .85, envMapIntensity: .7 }));
     const root = new THREE.Group(), body = src.scene.clone(true), part = {};
     root.name = 'find-' + f.id; root.add(body);
     body.traverse(o => {
       if (o.name === 'lid' || o.name === 'door') part.hinge = o;
       if (!o.isMesh) return;
-      o.material = o.name.startsWith('velvet') ? velvet : o.name.startsWith('coins') ? gold : skin;
+      o.material = o.name.startsWith('velvet') ? velvet : /^(coins|gold)/.test(o.name) ? gold : o.name.startsWith('paint') ? paint : o.name.startsWith('brass') ? brass : skin;
       o.castShadow = o.material === skin; o.receiveShadow = true;
     });
     const box = new THREE.Box3().setFromObject(body);
     const star = sprite(STAR, '#fff4d6', 2.2); root.add(star);
-    const halo = sprite(HALO, '#ffc662', 1.7), rays = sprite(RAYS, '#ffd27a', 1.5); root.add(halo, rays);
+    const halo = sprite(HALO, '#ffb948', 1), rays = sprite(RAYS, '#ffc45a', .9); root.add(halo, rays);
     const trail = Array.from({ length: 7 }, () => sprite(STAR, '#ffe3a0', 2));
-    const it = { f, id: f.id, root, body, part, U, velvet, gold, skin, star, halo, rays, trail, box, t: -1, k: 0, phase: (f.x * 1.7 + f.z * .9) % 6.283, done: false };
-    root.position.set(f.x, 0, f.z); root.rotation.y = -f.x * .045;   // чуть довёрнуты лицом к середине зала
+    const it = { f, id: f.id, root, body, part, U, velvet, gold, mats: [skin, velvet, gold, paint, brass], star, halo, rays, trail, box, t: -1, k: 0, phase: (f.x * 1.7 + f.z * .9) % 6.283, done: false };
+    root.position.set(f.x, 0, f.z); it.yaw = root.rotation.y = -f.x * .045;   // чуть довёрнуты лицом к середине зала
     return it;
   }
 
@@ -104,14 +128,17 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
   const clear = () => {
     for (const it of items) {
       host.remove(it.root); for (const s of it.trail) host.remove(s);
-      it.skin.dispose(); it.velvet.dispose(); it.gold.dispose(); for (const s of [it.star, it.halo, it.rays, ...it.trail]) s.material.dispose();
+      for (const m of it.mats) m.dispose(); for (const s of [it.star, it.halo, it.rays, ...it.trail]) s.material.dispose();
     }
     items = [];
   };
 
+  /* карта отражений — прямо в материал: только так действует envMapIntensity */
+  const reflect = (m, env) => { if (m.envMap !== env) { m.envMap = env; m.needsUpdate = true; } };
   function setLevel(finds, scene) {
     if (host) clear(); host = scene;
-    items = finds.map(f => { const it = make(f); scene.add(it.root); for (const s of it.trail) scene.add(s); if (f.got) finish(it); return it; });
+    const env = scene.environment || null; reflect(tray.children[0].material, env);
+    items = finds.map(f => { const it = make(f); for (const m of it.mats) reflect(m, env); scene.add(it.root); for (const s of it.trail) scene.add(s); if (f.got) finish(it); return it; });
   }
 
   /* взятая раньше: сундук стоит открытым, прочие убраны */
@@ -125,9 +152,28 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
     it.t = 0; it.k = 0; it.body.scale.set(1, 1, 1); it.star.visible = false; it.U.uGlint.value = 0;
   }
 
-  /* сундук и сейф: сжался и задрожал → крышка отлетела с перехлёстом → вспышка изнутри → тихое свечение */
+  /* открытое всплывает на кучу: за первые RISE секунд рывком с перехлёстом, дальше мягко следом за высотой */
+  const RISE = .25;
+  /* насколько сидит в монетах и куда клонится: у сундука проём сверху — клонится на камеру (10°),
+     у сейфа спереди — запрокидывается (12°), чтобы смотреть проёмом вверх, и сидит мельче */
+  const SEAT = { chest: { sink: .3, tilt: .175 }, safe: { sink: .12, tilt: -.21 } };
+  /* поверхность кучи под вещью: середина или, если там воронка, средняя по краю — чтобы не тонуть в кратере */
+  const heap = (core, f) => {
+    if (!core || !core.height) return 0;
+    const d = f.r; return Math.max(core.height(f.x, f.z), (core.height(f.x - d, f.z) + core.height(f.x + d, f.z) + core.height(f.x, f.z - d) + core.height(f.x, f.z + d)) / 4);
+  };
+  function ride(it, dt, core) {
+    const seat = SEAT[it.id], y = Math.max(0, heap(core, it.f) - seat.sink), r = it.root;
+    if (it.t >= 0 && it.t < RISE) r.position.y = y * outBack(it.t / RISE, 1.9);
+    else { const d = (y - r.position.y) * (1 - Math.exp(-dt * 7)); r.position.y += Math.max(d, -1.5 * dt); }
+    const k = it.t >= 0 && !it.done ? smooth(span(it.t, 0, RISE)) : 1;
+    r.rotation.set(seat.tilt * k, it.yaw * (1 - k), 0, 'YXZ');
+  }
+
+  /* сундук и сейф: сжался и задрожал, всплывая → крышка отлетела с перехлёстом → вспышка изнутри → тихое свечение */
   function pose(it, t) {
     const b = it.body, safe = it.id === 'safe';
+    t = t < .12 ? t : Math.max(.12, t - .1);   // крышка ждёт, пока вещь всплывёт
     const squash = Math.sin(Math.PI * span(t, 0, .17)), pop = Math.sin(Math.PI * span(t, .15, .42)), settle = Math.sin(span(t, .42, .7) * Math.PI) * .35;
     b.scale.set(1 + squash * .07 - pop * .04, 1 - squash * .1 + pop * .09 - settle * .06, 1 + squash * .07 - pop * .04);
     b.position.y = pop * .1;
@@ -135,12 +181,12 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
     const open = t < .15 ? -.05 * squash : outBack(span(t, .15, .62), safe ? 1.3 : 1.9);
     if (it.part.hinge) { if (safe) it.part.hinge.rotation.y = open * 1.9; else it.part.hinge.rotation.x = -open * 1.92; }
     const flash = smooth(span(t, .15, .27)) * (1 - smooth(span(t, .3, 1.25))), stay = smooth(span(t, .2, .8));
-    it.velvet.emissiveIntensity = flash * 1.6 + stay * .05;
-    it.gold.emissiveIntensity = flash * 2.4 + stay * .14;
+    it.velvet.emissiveIntensity = flash * .35 + stay * .02;
+    it.gold.emissiveIntensity = flash * .55 + stay * .025;
     const cy = safe ? .5 : .55, cz = safe ? .36 : 0;
     it.halo.position.set(0, cy + flash * .25, cz); it.rays.position.set(0, cy + flash * .35, cz);
-    show(it.halo, flash * .9 + stay * .1 * (1 - span(t, 1.6, 2.6) * .5), 1.1 + flash * 1.5);
-    it.rays.material.rotation = t * .7; show(it.rays, flash, 1.2 + outCubic(span(t, .15, .9)) * 2.2);
+    show(it.halo, flash * .42 + stay * .07 * (1 - span(t, 1.6, 2.6) * .5), .9 + flash);
+    it.rays.material.rotation = t * .7; show(it.rays, flash * .5, 1.2 + outCubic(span(t, .15, .9)) * 2.2);
   }
 
   /* остальное: присело → прыжок с оборотом → замерло на миг → улетело вверх к камере */
@@ -174,10 +220,10 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
 
   function update(dt, t, core) {
     for (const it of items) {
-      if (it.done) { if (OPENS[it.id]) it.halo.material.opacity = .07 + Math.sin(t * 2.1 + it.phase) * .02; continue; }
+      if (it.done) { if (OPENS[it.id]) ride(it, dt, core), it.halo.material.opacity = .05 + Math.sin(t * 2.1 + it.phase) * .015; continue; }
       if (it.t >= 0) {
         it.t += dt;
-        if (OPENS[it.id]) { pose(it, it.t); if (it.t > 2.6) { it.done = true; it.rays.visible = false; } }
+        if (OPENS[it.id]) { ride(it, dt, core); pose(it, it.t); if (it.t > 2.7) { it.done = true; it.rays.visible = false; } }
         else { fly(it, it.t); if (it.t > 1.35) { it.done = true; it.root.visible = false; for (const s of it.trail) s.visible = false; } }
         continue;
       }

@@ -255,7 +255,8 @@ export function createCore(L, up = {}, opt = {}) {
   }
 
   /* ── находки ── */
-  function open(f) { f.got = true; emit('find', { id: f.id, x: f.x, z: f.z, n: f.n }); for (const id of f.coins) { const a = rnd() * 6.283, r = rnd() * .3; toss(id, f.x + Math.cos(a) * r, .7 + rnd() * .3, f.z + Math.sin(a) * r, Math.cos(a) * (.4 + rnd() * 2.2), 4 + rnd() * 4.5, Math.sin(a) * (.4 + rnd() * 2.2)); } }
+  function open(f) { f.got = true; emit('find', { id: f.id, x: f.x, z: f.z, n: f.n }); S.splash(f.x, f.z, 1.7, 190, 3.4, 2.4);   // монеты в стороны — вещь на виду
+    for (const id of f.coins) { const a = rnd() * 6.283, r = rnd() * .3; toss(id, f.x + Math.cos(a) * r, .7 + rnd() * .3, f.z + Math.sin(a) * r, Math.cos(a) * (.4 + rnd() * 2.2), 4 + rnd() * 4.5, Math.sin(a) * (.4 + rnd() * 2.2)); } }
   function findsStep() {
     for (const f of S.finds) { if (f.got) continue; const hh = height(f.x, f.z); if (!f.seen && hh < f.h * .8) { f.seen = true; emit('seen', { id: f.id, x: f.x, z: f.z, n: f.n }); } if (b.air <= 0 && hh < f.h * .62 && Math.hypot(f.x - b.x, f.z - b.z) < f.r + .55) open(f); /* откопал и подошёл — открылось; бомбочка открывает и под монетами */ }
   }
