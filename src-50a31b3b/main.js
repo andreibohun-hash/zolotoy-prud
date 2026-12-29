@@ -13,7 +13,9 @@ const KEY = 'zolotoy-prud.v1', fresh0 = () => ({ level: 0, stars: [], best: [], 
 let save = fresh0(); try { const s = JSON.parse(localStorage.getItem(KEY)) || {}, int = (v, m) => Number.isInteger(v) ? Math.min(m, Math.max(0, v)) : 0; Object.assign(save, s); save.level = int(s.level, LEVELS.length - 1); for (const k of ['stars', 'best']) if (!Array.isArray(save[k])) save[k] = []; const u = s.up || {}; save.up = Object.fromEntries(UPGRADES.map(k => [k, int(u[k], C.UP_MAX)])); } catch { save = fresh0(); }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
 const log = (kind, name, info = '') => console.log('[game] ' + JSON.stringify({ t: +(performance.now() / 1000).toFixed(3), kind, name, info: String(info) }));
-const mod = async (path, names, alt) => { if (Q.has('stub')) return alt; try { const m = await import(path); for (const n of names) if (!m[n]) throw new Error('нет ' + n); return m; } catch (e) { console.warn('заглушка вместо ' + path + ': ' + e.message); return alt; } };
+/* Не доехал важный файл (слабая сеть, свежая выкладка) — один раз перезагрузиться; заглушка только если и это не помогло */
+const RT = 'zolotoy-prud.retry', again = async why => { let n = 1; try { n = +sessionStorage.getItem(RT) || 0; sessionStorage.setItem(RT, n + 1); } catch {} if (n) return; log('event', 'retry', why); await new Promise(r => setTimeout(r, 900)); location.reload(); await new Promise(() => {}); };
+const mod = async (path, names, alt) => { if (Q.has('stub')) return alt; try { const m = await import(path); for (const n of names) if (!m[n]) throw new Error('нет ' + n); return m; } catch (e) { await again(path); console.warn('заглушка вместо ' + path + ': ' + e.message); return alt; } };
 
 let stage; try { stage = createStage(canvas, app); } catch (e) { $('load').textContent = 'Не удалось включить 3D-графику. Обнови страницу.'; throw e; }
 const { scene, cam } = stage;
@@ -23,7 +25,7 @@ const prev = { x: 0, y: 0, z: 0, dir: 0, jump: 0 }, cur = { x: 0, y: 0, z: 0, di
 
 async function boot() {
   const [D, W, SN, UI, CN, PR] = await Promise.all([mod('./duck.js', ['loadDuck'], stub), mod('./vault.js', ['loadVault'], stub), mod('./sound.js', ['createSound'], stub), mod('./ui.js', ['createUI'], stub), mod('./cinema.js', ['createCinema'], null), mod('./props.js', ['loadProps'], null)]);
-  const safe = async (f, alt) => { try { return await f(); } catch (e) { console.warn(e); return alt(); } };
+  const safe = async (f, alt) => { try { return await f(); } catch (e) { await again(e.message); console.warn(e); return alt(); } };
   sound = SN.createSound(); ui = UI.createUI($('ui'), cb);
   const [kit, v, d, p] = await Promise.all([loadCoins(stage.R), safe(() => W.loadVault({ renderer: stage.R }), () => stub.loadVault({ renderer: stage.R })), safe(() => D.loadDuck({ renderer: stage.R }), () => stub.loadDuck()), PR ? safe(() => PR.loadProps({ renderer: stage.R }), () => null) : null]);
   vault = v; duck = d; props = p; scene.add(vault.root); if (vault.exterior && !vault.exterior.root.parent) scene.add(vault.exterior.root); scene.add(duck.root); scene.environment = vault.envMap;
@@ -32,7 +34,7 @@ async function boot() {
   sound.setMuted(save.muted); addEventListener('resize', () => stage.resize()); addEventListener('orientationchange', () => setTimeout(() => stage.resize(), 140)); setInterval(() => stage.resize(), 800);
   document.addEventListener('visibilitychange', () => { if (document.hidden && screen === 'play') { store(); go('pause'); } });
   load(Math.min(save.level, LEVELS.length - 1)); if (CN) cinema = CN.createCinema({ THREE, stage, duck, vault, coins, sound, ui, fx, api: { get core() { return core; }, get silos() { return silos; }, get props() { return props; }, createPool, show: c => coins.attach(c || core), DT, buzz } });
-  warm(); $('load').remove(); const m = HASH.match(/^(play|level)=?(\d)?/); if (/unlock/.test(HASH)) save.unlockAll = true; progress(); if (m) { if (m[2]) load(+m[2] - 1); go('play'); } else if (HASH && HASH !== 'unlock') go(HASH); else go(cinema ? 'title' : 'play'); requestAnimationFrame(frame); setInterval(() => { if (performance.now() - last > 200) tick(performance.now()); }, 100);
+  warm(); $('load').remove(); try { sessionStorage.removeItem(RT); } catch {} const m = HASH.match(/^(play|level)=?(\d)?/); if (/unlock/.test(HASH)) save.unlockAll = true; progress(); if (m) { if (m[2]) load(+m[2] - 1); go('play'); } else if (HASH && HASH !== 'unlock') go(HASH); else go(cinema ? 'title' : 'play'); requestAnimationFrame(frame); setInterval(() => { if (performance.now() - last > 200) tick(performance.now()); }, 100);
 }
 /* Первая отрисовка всего, что появится позже: рывок остаётся под экраном загрузки */
 function warm() { for (let k = 0; k < 5; k++) fx.glint(0, 1, 0, GLOWS[k], .01); fx.ring(0, .1, 0, .01, white); fx.update(.01); cam.position.set(0, 9, 9); cam.lookAt(0, 0, 0); coins.update(.016, cam); stage.render(.016); }
