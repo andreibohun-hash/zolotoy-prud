@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#120c08">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<title>Золотой пруд</title>
+<link rel="icon" href="assets/ui/icon.png"><link rel="apple-touch-icon" href="assets/ui/icon.png">
+<meta name="description" content="Барон купается в золоте, пока не лопнули трубы. Ныряй в завалы и рассортируй монеты.">
+<meta property="og:title" content="Золотой пруд"><meta property="og:description" content="Ныряй в завалы и рассортируй монеты."><meta property="og:image" content="https://andreibohun-hash.github.io/zolotoy-prud/assets/ui/og.jpg">
+<link rel="stylesheet" href="src-2e6bdaa5/ui.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0705;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#app{position:fixed;top:0;left:0;overflow:hidden;background:#120c08}
+#c{position:absolute;inset:0;display:block;touch-action:none}
+#ui{position:absolute;inset:0;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;background:#120c08;z-index:9}
+#load i{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f0a821 55%,#a8650c);box-shadow:inset 0 0 0 5px #ffd766;animation:flip 1s linear infinite}
+@keyframes flip{50%{transform:scaleX(.08)}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<div id="app"><canvas id="c"></canvas><div id="ui"></div><div id="load"><i></i></div></div>
+<script type="module" src="src-2e6bdaa5/main.js"></script>
+</body>
+</html>
