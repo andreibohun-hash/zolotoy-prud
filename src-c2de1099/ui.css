@@ -1,0 +1,173 @@
+/* Интерфейс «Золотого пруда»: ар-деко банка тридцатых. Всё под .zui, единицы cqw/cqh — от кадра телефона, не от окна. */
+@font-face{font-family:"Zolotoy Deco";src:url(../assets/ui/deco.woff2) format("woff2");font-display:block}
+.zui{
+  --walnut:#2a1209; --walnut-lo:#180904; --velvet:#6b0f24; --brass:#e2b45a; --brass-hi:#ffeaae; --brass-lo:#8f5d1a; --cream:#fdf0d2; --ink:#33160a;
+  --gold:#ffc72e; --silver:#e3ecf5; --copper:#e07a3c; --emerald:#1fd18a; --ruby:#ff3d68;
+  --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px); --sl:env(safe-area-inset-left,0px); --sr:env(safe-area-inset-right,0px);
+  --metal:linear-gradient(160deg,#fff0b8,#e9bd58 32%,#a86f1f 66%,#e2b04a);
+  position:absolute;inset:0;overflow:hidden;pointer-events:none;container-type:size;z-index:10;
+  font:20px/1.1 "Zolotoy Deco",sans-serif;color:var(--cream);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+.zui *{box-sizing:border-box}
+.zui img{display:block;-webkit-user-drag:none;pointer-events:none}
+.zui b{font-weight:400}
+.zui button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.zui button:focus-visible{outline:2px solid var(--brass-hi);outline-offset:3px}
+.zui .ico{width:1.2em;height:1.2em;fill:currentColor;display:block}
+.zui .ico .ln{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:square}
+.zui .t-gold{--c:var(--gold)} .zui .t-silver{--c:var(--silver)} .zui .t-copper{--c:var(--copper)} .zui .t-emerald{--c:var(--emerald)} .zui .t-ruby{--c:var(--ruby)}
+
+/* Круглая кнопка: орех в латунном ободе */
+.zui .round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:19px;color:var(--brass-hi);
+  background:radial-gradient(circle at 50% 50%,#3a190d 0 57%,#120603 58% 60%,transparent 61%),var(--metal);box-shadow:0 0 0 2px #1b0a04,0 3px 8px #0008}
+.zui .round:active{transform:scale(.93)}
+.zui .round.off{color:#c98f86}
+
+/* ── HUD ── */
+.zui .hud{position:absolute;left:0;right:0}
+.zui.hud-auto .hud{transition:transform .5s cubic-bezier(.2,.8,.3,1)}
+.zui[data-screen=choice] .hud-bot,.zui.hud-off .hud,.zui:is([data-screen=result],[data-screen=title],[data-screen=shop]) .hud{opacity:0}   /* не visibility: у детей своя */
+.zui:is([data-screen=choice],[data-screen=pause]) .plaque,.zui:not([data-screen=play]) .find{display:none}
+.zui .hud-top{top:0;height:calc(var(--st) + 66px);padding:calc(var(--st) + 9px) calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px);display:flex;align-items:flex-start;gap:10px}
+.zui .hud-top::before{content:"";position:absolute;inset:0 0 -46px;background:linear-gradient(#1a0803c0,#1a080378 45%,transparent);z-index:-1}
+.zui .total{flex:1;height:22px;margin-top:13px;padding:5px;background:var(--metal);clip-path:polygon(0 50%,8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%)}
+.zui .total::before{content:"";position:absolute}
+.zui .bar{height:100%;display:flex;gap:2px;padding:2px 5px;margin:-3px -2px;height:18px;background:#1b0a04;clip-path:polygon(0 50%,7px 0,calc(100% - 7px) 0,100% 50%,calc(100% - 7px) 100%,7px 100%)}
+.zui .seg{flex:1 1 0;background:color-mix(in srgb,var(--c) 26%,#1b0a04);position:relative;overflow:hidden}
+.zui .seg i{position:absolute;inset:0;background:linear-gradient(#fff9 0 22%,transparent 40%),var(--c);transform:scaleX(0);transform-origin:0 50%}
+.zui .clock{width:70px;margin-right:-3px;height:50px;text-align:center;font-size:23px;padding-top:6px;background:#1d0b05d9;clip-path:polygon(7px 0,calc(100% - 7px) 0,100% 7px,100% calc(100% - 7px),calc(100% - 7px) 100%,7px 100%,0 calc(100% - 7px),0 7px);letter-spacing:0;font-kerning:none;text-shadow:0 0 3px #1a0803,0 1px 3px #1a0803,0 0 8px #1a0803}
+.zui .clock b{display:block}
+.zui .mini{display:flex;justify-content:center;gap:1px}
+.zui .mini i{width:17px;height:17px;background:url(../assets/ui/star.svg) center/contain no-repeat}
+.zui .mini i.off{background-image:url(../assets/ui/star-off.svg)}
+.zui .plaque{position:absolute;top:calc(var(--st) + 74px);left:50%;transform:translateX(-50%) translateY(-170px);padding:9px 26px 8px;white-space:nowrap;font-size:22px;color:var(--ink);
+  background:var(--cream);box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 3.5px var(--brass-lo);clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px);transition:transform .45s cubic-bezier(.3,.8,.3,1)}
+.zui .plaque.show{transform:translateX(-50%)} .zui .plaque:empty{display:none}
+
+.zui .hud-bot{bottom:0;height:calc(var(--sb) + 116px)}
+.zui .plinth{position:absolute;left:0;right:0;bottom:0;height:calc(var(--sb) + 40px);background:linear-gradient(#0000,#0006),url(../assets/ui/walnut.webp) 0 0/190px;border-top:3px solid var(--brass);box-shadow:inset 0 4px 0 #1b0a04,inset 0 5.5px 0 #b98a3a,0 -1px 0 #3d2107,0 -10px 26px #1a080399}
+.zui .medals{position:absolute;left:0;right:0;bottom:calc(var(--sb) + 12px);display:flex;justify-content:center;gap:var(--g);--s:78px;--g:20px}
+.zui .medals.n4{--s:72px;--g:15px} .zui .medals.n5{--s:min(64px,calc((100cqw - 56px)/5));--g:9px}
+.zui .medal{width:var(--s);height:var(--s)}
+.zui .medal .in{position:relative;width:100%;height:100%;transition:transform .22s cubic-bezier(.3,1.5,.5,1)}
+.zui .medal svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(0 3px 4px #0009)}
+.zui .medal circle,.zui .dive circle{fill:none}
+.zui .medal .dk,.zui .dive .dk{fill:#1d0b05}
+.zui .medal .tr,.zui .dive .tr{stroke:#5c3823;stroke-width:8}
+.zui .medal .val{stroke:var(--c);stroke-width:8}
+.zui .rim{stroke:var(--brass);stroke-width:2.2} .zui .medal .face{fill:#3a190d;stroke-width:1.6}
+.zui .medal .tok{position:absolute;inset:20.5%;width:59%;height:59%}
+.zui .medal .lid{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}
+.zui .medal .tdk,.zui .medal .ttr,.zui .medal .tval{visibility:hidden}
+.zui .medal.active .in{transform:translateY(-13px) scale(1.14)} .zui .n5 .medal.active .in{transform:translateY(-15px) scale(1.12)}
+.zui .medal.active .tdk{visibility:visible;stroke:#1d0b05;stroke-width:12} .zui .medal.active .ttr{visibility:visible;stroke:#7b5230;stroke-width:5}
+.zui .medal.active .tval{visibility:visible;stroke:#fff6dc;stroke-width:5}
+.zui .medal.active .face{fill:#7a1a30} .zui .medal.brim .tval{stroke:#ff8a5c}
+.zui .medal .cnt{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);min-width:32px;padding:3px 7px 2px;border-radius:12px;text-align:center;font-size:16px;font-kerning:none;color:var(--ink);background:var(--cream);box-shadow:0 0 0 2px var(--brass-lo),0 0 0 3.5px #1d0b05;visibility:hidden}
+.zui .medal.active .cnt:not(:empty){visibility:visible}
+.zui .medal.brim .cnt{background:var(--velvet);color:#fff3d4}
+.zui .medal.far:not(.active):not(.full) .tok{filter:brightness(.62) saturate(.7)}
+.zui .medal.full .in{transform:translateY(5px) scale(.86)} .zui .medal.full .lid{visibility:visible}
+.zui .medal.full :is(.tdk,.ttr,.tval,.cnt,.tok){visibility:hidden}
+.zui .dive{position:absolute;right:calc(var(--sr) + 10px);bottom:calc(var(--sb) + 122px);width:50px;height:50px;opacity:.82}
+.zui .dive svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(0 2px 3px #0008)} .zui .dive .val{stroke:var(--brass-hi);stroke-width:8} .zui .dive .rim{fill:#3a190d}
+.zui .dive img{position:absolute;inset:20%;width:60%;height:60%;filter:grayscale(.9) brightness(.6)} .zui .dive.ready{opacity:1} .zui .dive.ready img{filter:none}
+
+.zui .ptr{position:absolute;left:0;top:0;width:0;height:0;visibility:hidden} .zui .ptr.on{visibility:visible}
+.zui[data-screen=title] .ptrs,.zui[data-screen=cinema] .ptrs,.zui[data-screen=result] .ptrs,.zui[data-screen=choice] .ptrs{display:none}
+.zui .ptr svg{position:absolute;left:-40px;top:-40px;width:80px;height:80px} .zui .ptr path{fill:var(--c);stroke:#1d0b05;stroke-width:6;stroke-linejoin:round;paint-order:stroke}
+.zui .ptr span{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:#2a1209;border:2.5px solid var(--brass);box-shadow:0 0 0 2px #1d0b05,0 3px 7px #0008;padding:5px} .zui .ptr img{width:100%;height:100%}
+
+/* ── Рука ── */
+.zui .hand{position:absolute;inset:0;visibility:hidden} .zui .hand.on{visibility:visible}
+.zui .glove{position:absolute;left:0;top:0;width:0;height:0} .zui .glove img{position:absolute;width:78px;left:-32.5px;top:-5px;max-width:none;filter:drop-shadow(0 5px 5px #0007)}
+.zui .ripple{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid #fff6dc;box-shadow:0 0 0 3px #1d0b05cc,inset 0 0 0 3px #1d0b0599}
+.zui .track{position:absolute;left:0;top:-5px;height:10px;transform-origin:0 50%;margin-top:0;visibility:hidden;background:radial-gradient(circle at 9px 5px,#fff6dc 0 3px,#1d0b05 3.6px 4.8px,transparent 5.2px) 0 0/18px 10px}
+.zui .hand.drag .track{visibility:visible}
+
+.zui .find{position:absolute;left:50%;top:calc(var(--st) + 84px);width:124px;height:124px;margin-left:-62px;visibility:hidden} .zui .find.on{visibility:visible}
+.zui .find img{position:absolute;inset:17px;width:90px;height:90px;filter:drop-shadow(0 4px 6px #0009)}
+.zui .shine{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#4d0a1a 0 47%,var(--brass) 48% 51%,transparent 52%),repeating-conic-gradient(#ffe9a8 0 7deg,#7b4d12 7deg 15deg);clip-path:circle(50%);box-shadow:inset 0 0 0 3px #1d0b05}
+
+/* ── Панели и кнопки ── */
+.zui .scr{position:absolute;inset:0;display:none;pointer-events:auto}
+.zui[data-screen=title] .title,.zui[data-screen=cinema] .cinema,.zui[data-screen=choice] .choice,.zui[data-screen=result] .result,.zui[data-screen=pause] .pause,.zui[data-screen=shop] .shop,.zui.map-on .map{display:flex}
+.zui :is(.panel,.card){position:relative;isolation:isolate;filter:drop-shadow(0 8px 18px #000a)}
+.zui :is(.panel,.card)::before{content:"";position:absolute;inset:3px;z-index:-1;background:linear-gradient(#0000 55%,#0005),url(../assets/ui/walnut.webp) 0 0/256px;clip-path:polygon(20px 0,calc(100% - 20px) 0,calc(100% - 20px) 10px,calc(100% - 10px) 10px,calc(100% - 10px) 20px,100% 20px,100% calc(100% - 20px),calc(100% - 10px) calc(100% - 20px),calc(100% - 10px) calc(100% - 10px),calc(100% - 20px) calc(100% - 10px),calc(100% - 20px) 100%,20px 100%,20px calc(100% - 10px),10px calc(100% - 10px),10px calc(100% - 20px),0 calc(100% - 20px),0 20px,10px 20px,10px 10px,20px 10px)}
+.zui :is(.panel,.card)::after{content:"";position:absolute;inset:0;z-index:-1;border:32px solid transparent;border-image:url(../assets/ui/frame.svg) 32 stretch}
+.zui .card::after{border-width:22px} .zui .card::before{clip-path:polygon(14px 0,calc(100% - 14px) 0,calc(100% - 14px) 7px,calc(100% - 7px) 7px,calc(100% - 7px) 14px,100% 14px,100% calc(100% - 14px),calc(100% - 7px) calc(100% - 14px),calc(100% - 7px) calc(100% - 7px),calc(100% - 14px) calc(100% - 7px),calc(100% - 14px) 100%,14px 100%,14px calc(100% - 7px),7px calc(100% - 7px),7px calc(100% - 14px),0 calc(100% - 14px),0 14px,7px 14px,7px 7px,14px 7px)}
+.zui .btn{display:flex;align-items:center;justify-content:center;gap:9px}
+.zui .btn.main{height:64px;font-size:29px;letter-spacing:.03em;color:#2b1106;background:linear-gradient(#fff8d8,#f3cc6b 42%,#cf952f 58%,#eabb55);clip-path:polygon(12px 0,calc(100% - 12px) 0,100% 12px,100% calc(100% - 12px),calc(100% - 12px) 100%,12px 100%,0 calc(100% - 12px),0 12px);box-shadow:inset 0 0 0 3px #f8dd90,inset 0 0 0 4.500px #8f5d1a}
+.zui .btn.main:active{filter:brightness(.88);transform:scale(.98)}
+.zui .btn.ghost{height:50px;padding:0 30px;font-size:22px;color:var(--brass-hi);background:#2a1209e6;border:2px solid var(--brass);outline:1px solid #1b0a04}
+.zui .btn.text{height:46px;font-size:19px;color:#f0cf90;padding:0 18px}
+.zui .cheat{min-height:36px;padding:0 12px;font-size:15px;color:#f3dcae;border:1.5px dashed #d2a95d;background:#1a0803a8;border-radius:3px}
+.zui .cheat.on{border-style:solid;color:var(--brass-hi)}
+
+/* ── Титул ── */
+.zui .title{flex-direction:column;align-items:center;justify-content:space-between;padding:calc(var(--st) + 3.500cqh) 0 calc(var(--sb) + 18px);background:linear-gradient(#180803e0,#180803a8 calc(var(--st) + 26%),transparent calc(var(--st) + 40%),transparent 67%,#180803a8 82%,#180803e6);cursor:pointer}
+.zui .logo{width:min(84cqw,43cqh,380px);filter:drop-shadow(0 6px 10px #000a)} .zui .logo img{width:100%}
+.zui .press{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:auto;font-size:27px;text-shadow:0 0 5px #180803,0 2px 4px #180803}
+.zui .tapper{width:70px;animation:zui-tap 1.500s infinite ease-in-out} .zui .tapper img{width:100%;filter:drop-shadow(0 4px 5px #0009)}
+@keyframes zui-tap{0%,60%,100%{transform:translateY(0) rotate(-8deg)}28%{transform:translateY(-13px) rotate(-5deg)}40%{transform:translateY(3px) rotate(-9deg) scale(.95)}}
+.zui .tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;padding:0 8px} .zui .title .tools{display:none;margin-top:16px}
+.zui.has-progress .title .tools{display:flex} .zui .title .ghost{flex-basis:auto;margin:0 calc(50% - 80px);width:160px;padding:0}
+
+/* ── Карта дверок ── */
+.zui .map{flex-direction:column;align-items:center;justify-content:center;gap:3.500cqh;background:linear-gradient(#18080366,#180803cc),url(../assets/ui/velvet.webp) 0 0/256px;padding:calc(var(--st) + 64px) 12px calc(var(--sb) + 18px)}
+.zui .map::before{content:"";position:absolute;inset:calc(var(--st) + 8px) 8px calc(var(--sb) + 8px);border:38px solid transparent;border-image:url(../assets/ui/frame.svg) 32 stretch}
+.zui .map>*{position:relative} .zui .map>.x{position:absolute;right:calc(var(--sr) + 24px);top:calc(var(--st) + 24px)}
+.zui .doors{display:grid;grid-template-columns:repeat(4,1fr);width:min(100%,350px);row-gap:2cqh}
+.zui .door{grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:6px}
+.zui .face{position:relative;display:grid;place-items:center} .zui .door .face>img:first-child{width:min(35cqw,16.500cqh,140px);aspect-ratio:1;filter:drop-shadow(0 5px 8px #0009)}
+.zui .door .face>.lock{position:absolute;width:30%;filter:drop-shadow(0 2px 3px #000a)}
+.zui .door .face>b{position:absolute;font-size:min(11.500cqw,5.600cqh,46px);color:var(--ink)}
+.zui .door .mini i{width:24px;height:24px} .zui .door.locked .face>img:first-child{filter:brightness(.5) saturate(.45)} .zui .door.locked .mini{opacity:.45} .zui .door:active{transform:scale(.96)}
+.zui .x{position:absolute;right:calc(var(--sr) + 10px);top:calc(var(--st) + 9px)}
+
+/* ── Выбор усиления ── */
+.zui .choice{align-items:flex-end;background:linear-gradient(transparent 45%,#180803b0 78%)}
+.zui .cards{display:flex;gap:10px;width:100%;padding:0 10px calc(var(--sb) + 14px)}
+.zui .card{flex:1 1 0;min-width:0;height:min(300px,42cqh);padding:15px 15px 17px!important;display:flex;flex-direction:column;align-items:center;gap:9px}
+.zui .card:active{transform:scale(.97)}
+.zui .art{flex:1;min-height:0;width:100%;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#e8556d66,transparent 65%),url(../assets/ui/velvet.webp) 0 0/200px;box-shadow:inset 0 0 0 1.500px #d8a94f,inset 0 0 16px #0007;padding:8px}
+.zui .art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 5px #0008);min-height:0}
+.zui .enamel{display:flex;align-items:center;justify-content:center;gap:min(7px,1.500cqw);align-self:stretch;height:38px;font-size:min(22px,5.200cqw);font-kerning:none;color:#7c4a2c;background:linear-gradient(#fffaf0,#f3dfb4);box-shadow:inset 0 0 0 2px #b27a27}
+.zui .enamel .to{font-size:min(29px,6.800cqw);color:#7a1027} .zui .enamel .ico{flex:none;font-size:min(17px,4cqw);color:#a8741f}
+.zui .nm{font-size:min(23px,5.900cqw);color:var(--brass-hi);line-height:1}
+.zui .shop{align-items:center;background:#180803b8} .zui .many{flex-wrap:wrap} .zui .many .card{flex:0 0 calc(50% - 5px)} .zui .price,.zui .purse{display:flex;gap:6px;align-items:center;font-size:21px} .zui .price img,.zui .purse img{width:24px} .zui .purse{flex:0 0 100%;justify-content:center;font-size:30px}
+
+/* ── Итог и пауза ── */
+.zui :is(.result,.pause){align-items:center;justify-content:center;background:#180803a6;padding:calc(var(--st) + 10px) 0 calc(var(--sb) + 10px)}
+.zui .panel{width:min(calc(100cqw - 36px),336px);padding:28px 32px 20px;display:flex;flex-direction:column;align-items:center}
+.zui .panel .btn.main{align-self:stretch}
+.zui .stars{display:flex;justify-content:center;margin:-64px -14px 14px} .zui .stars span{position:relative;width:92px;height:92px;margin:22px -3px 0;filter:drop-shadow(0 4px 5px #0009)} .zui .stars span:nth-child(2){width:116px;height:116px;margin-top:-6px} .zui .stars img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain} .zui .stars .off{filter:brightness(.34) saturate(.55)} .zui .stars .on{filter:brightness(1.22) contrast(1.05)}
+.zui .times{display:flex;align-items:center;justify-content:center;gap:22px;font-kerning:none} .zui .times span{display:flex;align-items:center;gap:8px} .zui .now{font-size:40px} .zui .now img{width:38px} .zui .best{font-size:24px;color:#e6c285} .zui .best img{width:27px} .zui .now.rec{color:#ffdf7e}
+.zui .coins{display:flex;align-items:center;justify-content:center;gap:10px;font-size:40px;font-kerning:none;margin:12px 0 16px} .zui .coins img{width:40px} .zui .coins b{text-align:left}
+.zui .finds{display:flex;justify-content:center;gap:10px;align-self:stretch;padding:10px 6px;margin-bottom:18px;background:url(../assets/ui/velvet.webp) 0 0/200px;box-shadow:inset 0 0 0 1.500px #d8a94f,inset 0 0 12px #0008} .zui .finds img{width:min(52px,15%);filter:drop-shadow(0 3px 3px #0008)}
+.zui .result .text{margin-top:6px}
+.zui .pause .panel{width:min(calc(100cqw - 60px),300px);padding:34px 32px 36px;gap:22px} .zui .pause .lvl{font-size:26px;color:var(--brass-hi)} .zui .big .ico{font-size:32px} .zui .trio{display:flex;justify-content:space-between;align-self:stretch} .zui .trio .round{width:62px;height:62px;font-size:23px}
+
+/* ── Кино ── */
+.zui .fade{position:absolute;inset:0;display:none} .zui .lb{position:absolute;left:0;right:0;height:9cqh;background:#080302} .zui .lb-t{top:0;padding-top:var(--st);height:calc(9cqh + var(--st))} .zui .lb-b{bottom:0;height:calc(9cqh + var(--sb))}
+.zui .skip{position:absolute;right:calc(var(--sr) + 16px);bottom:calc(var(--sb) + 16px);width:62px;height:44px;display:grid;place-items:center;font-size:25px;color:var(--brass-hi);background:#1a0803d9;border:2px solid var(--brass);visibility:hidden} .zui .skip.on{visibility:visible;animation:zui-nudge .9s infinite ease-in-out}
+@keyframes zui-nudge{0%,100%{transform:none}50%{transform:translateX(5px)}}
+.zui .toast{position:absolute;left:50%;bottom:calc(var(--sb) + 188px);transform:translateX(-50%);max-width:86cqw;padding:9px 18px 8px;font-size:19px;background:#2a1209f0;border:1.500px solid var(--brass);visibility:hidden} .zui .toast.on{visibility:visible}
+
+@media (prefers-reduced-motion:reduce){.zui *{animation:none!important;transition:none!important}}
+
+/* ── разборка: счёт монет, веки, метки, джойстик ── */
+.zui .hud-bot,.zui .mini{display:none}
+.zui .clock b{font-size:24px;line-height:1} .zui .clock small{display:block;font-size:14px;line-height:1.1;opacity:.72;margin-top:1px}
+.zui .lid{position:absolute;left:-30%;right:-30%;height:62%;background:#070302;visibility:hidden;z-index:4;pointer-events:none} .zui .lid.up{top:0;border-radius:0 0 50% 50%/0 0 26% 26%} .zui .lid.dn{bottom:0;border-radius:50% 50% 0 0/26% 26% 0 0}
+.zui .ptr span{pointer-events:none} .zui .ptr.hot span,.zui .ptr.hot svg{animation:ptrhot .9s ease-in-out infinite} @keyframes ptrhot{50%{scale:1.16}}
+.zui .done{display:block;width:74%;height:9px;border-radius:5px;background:#1d0b05;border:2px solid var(--brass);overflow:hidden} .zui .done i{display:block;height:100%;background:#ffc23a} .zui .door.locked .done{opacity:.35}
+.zui .round.sure{outline:3px solid #ff5a48;outline-offset:3px}
+.zui .result .sum{margin-top:6px} .zui .result .sum .coins{font-size:44px} .zui .result .sum .coins img{width:58px;height:58px}
+.stick{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .15s} .stick.on{opacity:1}
+.stick::before{content:'';position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;border:3px solid #ffe2a6cc;background:#1d0b0566;box-sizing:border-box}
+.stick i{position:absolute;left:-25px;top:-25px;width:50px;height:50px;border-radius:50%;background:#ffe2a6;box-shadow:0 2px 6px #0009,inset 0 -4px 0 #c98f2f}
+@media (prefers-reduced-motion:reduce){.zui .ptr.hot span,.zui .ptr.hot svg{animation:none}}
+.zui .result .finds img{width:15%;height:auto} .zui .result .finds{gap:1%;padding-left:6px;padding-right:6px}
+.zui .hud-top{max-width:620px;margin:0 auto}
+.zui .hud-top::before{left:-100vw;right:-100vw}
+.zui .clock b,.zui .clock small{white-space:nowrap} .zui .clock b.long{font-size:20px;line-height:1.2}
