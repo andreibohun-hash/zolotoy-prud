@@ -40,11 +40,14 @@ export function createStage(canvas, app) {
     hdr = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: S.q >= 1 ? 4 : 0 });
     let mw = w >> 1, mh = h >> 1; for (let i = 0; i < LV && mw > 6; i++) { mips.push(new THREE.WebGLRenderTarget(mw, mh, o)); mw >>= 1; mh >>= 1; }
   }
-  /* Кадр: на телефоне — весь экран, на широком экране — телефон по центру */
+  /* Кадр всегда горизонтальный. Телефон держат вертикально (или поворот экрана заперт) — поворачиваем всё на 90°, поэтому палец переводим через at() */
+  const touch = () => (navigator.maxTouchPoints > 0 && matchMedia('(pointer:coarse)').matches) || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent); let tx = 0, ty = 0; S.app = app; S.rot = false;
+  S.at = e => S.rot ? [e.clientY - ty, tx - e.clientX] : [e.clientX - tx, e.clientY - ty];
   S.resize = force => {
-    const iw = innerWidth, ih = innerHeight, H = ih, W = Math.min(iw, Math.round(ih * .62)), cap = S.q >= 2 ? 2 : S.q === 1 ? 1.5 : 1.15, dpr = Math.min(devicePixelRatio || 1, cap);
-    if (!force && W === S.W && H === S.H && dpr === S.dpr) return false; S.W = W; S.H = H; S.dpr = dpr; S.left = (iw - W) / 2;
-    app.style.width = W + 'px'; app.style.height = H + 'px'; app.style.left = S.left + 'px'; R.setPixelRatio(dpr); R.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; cam.aspect = W / H; cam.updateProjectionMatrix(); targets(); return true;
+    const iw = innerWidth, ih = innerHeight, rot = touch() && ih > iw, vw = rot ? ih : iw, vh = rot ? iw : ih, W = Math.min(vw, Math.round(vh * 2.4)), H = Math.min(vh, Math.round(W / 1.3)), cap = S.q >= 2 ? 2 : S.q === 1 ? 1.5 : 1.15, dpr = Math.min(devicePixelRatio || 1, cap);
+    tx = rot ? iw - (iw - H) / 2 : (iw - W) / 2; ty = rot ? (ih - W) / 2 : (ih - H) / 2; S.rot = rot; app.classList.toggle('rot', rot); app.style.transform = `translate(${tx}px,${ty}px)` + (rot ? ' rotate(90deg)' : '');
+    if (!force && W === S.W && H === S.H && dpr === S.dpr) return false; S.W = W; S.H = H; S.dpr = dpr;
+    app.style.width = W + 'px'; app.style.height = H + 'px'; R.setPixelRatio(dpr); R.setSize(W, H, false); canvas.style.width = W + 'px'; canvas.style.height = H + 'px'; cam.aspect = W / H; cam.updateProjectionMatrix(); targets(); return true;
   };
   S.render = dt => {
     S.time += dt; R.info.reset(); R.setRenderTarget(hdr); R.render(scene, cam);

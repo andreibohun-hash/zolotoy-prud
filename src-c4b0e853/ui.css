@@ -117,7 +117,7 @@
 .zui .map::before{content:"";position:absolute;inset:calc(var(--st) + 8px) 8px calc(var(--sb) + 8px);border:38px solid transparent;border-image:url(../assets/ui/frame.svg) 32 stretch}
 .zui .map>*{position:relative} .zui .map>.x{position:absolute;right:calc(var(--sr) + 24px);top:calc(var(--st) + 24px)}
 .zui .doors{display:grid;grid-template-columns:repeat(4,1fr);width:min(100%,350px);row-gap:2cqh}
-.zui .door{grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:6px} .zui .door:nth-child(3){grid-column:2/span 2}
+.zui .door{grid-column:span 2;display:flex;flex-direction:column;align-items:center;gap:6px}
 .zui .face{position:relative;display:grid;place-items:center} .zui .door .face>img:first-child{width:min(35cqw,16.500cqh,140px);aspect-ratio:1;filter:drop-shadow(0 5px 8px #0009)}
 .zui .door .face>.lock{position:absolute;width:30%;filter:drop-shadow(0 2px 3px #000a)}
 .zui .door .face>b{position:absolute;font-size:min(11.500cqw,5.600cqh,46px);color:var(--ink)}
@@ -154,3 +154,46 @@
 .zui .toast{position:absolute;left:50%;bottom:calc(var(--sb) + 188px);transform:translateX(-50%);max-width:86cqw;padding:9px 18px 8px;font-size:19px;background:#2a1209f0;border:1.500px solid var(--brass);visibility:hidden} .zui .toast.on{visibility:visible}
 
 @media (prefers-reduced-motion:reduce){.zui *{animation:none!important;transition:none!important}}
+
+/* ── разборка: счёт монет, веки, метки, джойстик ── */
+.zui .hud-bot,.zui .mini{display:none}
+.zui .clock b{font-size:24px;line-height:1} .zui .clock small{display:block;font-size:14px;line-height:1.1;opacity:.72;margin-top:1px}
+.zui .lid{position:absolute;left:-30%;right:-30%;height:62%;background:#070302;visibility:hidden;z-index:4;pointer-events:none} .zui .lid.up{top:0;border-radius:0 0 50% 50%/0 0 26% 26%} .zui .lid.dn{bottom:0;border-radius:50% 50% 0 0/26% 26% 0 0}
+.zui .ptr span{pointer-events:none} .zui .ptr.hot span,.zui .ptr.hot svg{animation:ptrhot .9s ease-in-out infinite} @keyframes ptrhot{50%{scale:1.16}}
+.zui .done{display:block;width:74%;height:9px;border-radius:5px;background:#1d0b05;border:2px solid var(--brass);overflow:hidden} .zui .done i{display:block;height:100%;background:#ffc23a} .zui .door.locked .done{opacity:.35}
+.zui .round.sure{outline:3px solid #ff5a48;outline-offset:3px}
+.zui .result .sum{margin-top:6px} .zui .result .sum .coins{font-size:44px} .zui .result .sum .coins img{width:58px;height:58px}
+.stick{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .15s} .stick.on{opacity:1}
+.stick::before{content:'';position:absolute;left:-58px;top:-58px;width:116px;height:116px;border-radius:50%;border:3px solid #ffe2a6cc;background:#1d0b0566;box-sizing:border-box}
+.stick i{position:absolute;left:-25px;top:-25px;width:50px;height:50px;border-radius:50%;background:#ffe2a6;box-shadow:0 2px 6px #0009,inset 0 -4px 0 #c98f2f}
+@media (prefers-reduced-motion:reduce){.zui .ptr.hot span,.zui .ptr.hot svg{animation:none}}
+.zui .result .finds img{width:15%;height:auto} .zui .result .finds{gap:1%;padding-left:6px;padding-right:6px}
+.zui .hud-top{max-width:620px;margin:0 auto}
+.zui .hud-top::before{left:-100vw;right:-100vw}
+.zui .clock b,.zui .clock small{white-space:nowrap} .zui .clock b.long{font-size:20px;line-height:1.2}
+
+/* ══ Горизонтальный экран: игра всегда лежит на боку, вертикальный телефон видит повёрнутый кадр (#app.rot) ══ */
+#app.rot .zui{--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px);--sl:env(safe-area-inset-top,0px)}
+.zui .probe{position:absolute;visibility:hidden;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+.zui .hud-top{max-width:none;height:calc(var(--st) + 56px);padding:calc(var(--st) + 8px) calc(var(--sr) + 14px) 0 calc(var(--sl) + 14px);align-items:center;justify-content:space-between} .zui .hud-top::before{left:0;right:0;inset:0 0 -20px}
+.zui .total{flex:0 1 min(46cqw,420px);margin-top:0} .zui .round{width:46px;height:46px} .zui .clock{height:46px;padding-top:4px;margin-right:0}
+.zui .plaque{top:calc(var(--st) + 62px)} .zui .toast{bottom:calc(var(--sb) + 14px);z-index:6}
+.zui .take{position:absolute;right:calc(var(--sr) + 26px);bottom:calc(var(--sb) + 24px);width:96px;height:96px;border-radius:50%;display:none;pointer-events:auto;touch-action:none;cursor:pointer;
+  background:radial-gradient(circle,#4a0c1c 0 55%,#1d0b05 56% 60%,transparent 61%),var(--metal);box-shadow:0 0 0 2.5px #1b0a04,0 4px 12px #000a}
+.zui[data-screen=play]:not(.hud-off) .take{display:block} .zui .take span{position:absolute;inset:21px} .zui .take span img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 4px #0009)}
+.zui .take::after{content:"";position:absolute;inset:-14px;border-radius:50%} .zui .take svg{position:absolute;inset:-17px;overflow:visible;visibility:hidden} .zui .take path{fill:var(--c,#ffc72e);stroke:#1d0b05;stroke-width:5;stroke-linejoin:round;paint-order:stroke}
+.zui .take.go svg{visibility:visible} .zui .take.none{opacity:.55} .zui .take.down{scale:.93;filter:brightness(1.12)} .zui .take.hot{animation:ptrhot .9s ease-in-out infinite}
+.zui .take:is(.t-gold,.t-silver,.t-copper,.t-emerald,.t-ruby){box-shadow:0 0 0 2.5px #1b0a04,0 0 0 5.5px var(--c),0 0 0 8px #1b0a04,0 4px 12px #000a}
+.stick.touch:not(.on){opacity:.38} .stick.off{opacity:0!important}
+/* титул: логотип слева, дверь посередине, залы справа */
+.zui .title{flex-direction:row;align-items:stretch;justify-content:space-between;padding:calc(var(--st) + 14px) calc(var(--sr) + 18px) calc(var(--sb) + 14px) calc(var(--sl) + 18px);background:linear-gradient(90deg,#180803e0,#18080399 24%,transparent 40%,transparent 62%,#18080380 78%,#180803c0)}
+.zui .logo{width:32cqw;align-self:center;display:grid;place-items:center} .zui .logo img{width:min(100%,86cqh)}
+.zui .press{margin:auto 0 0;font-size:25px} .zui .tapper{width:58px}
+.zui .title .tools{display:flex;visibility:hidden;width:32cqw;margin:0;flex-direction:column;align-items:center;justify-content:center;align-self:center;gap:12px} .zui.has-progress .title .tools{visibility:visible} .zui .title .ghost{margin:0 0 6px}
+/* залы в ряд */
+.zui .map{gap:4cqh;padding:calc(var(--st) + 22px) calc(var(--sr) + 40px) calc(var(--sb) + 20px) calc(var(--sl) + 40px)} .zui .doors{grid-template-columns:repeat(4,1fr);width:min(100%,680px)} .zui .door{grid-column:span 1}
+.zui .door .face>img:first-child{width:min(17cqw,44cqh,150px)} .zui .door .face>b{font-size:min(5.6cqw,14cqh,46px)} .zui .map>.x{right:calc(var(--sr) + 22px);top:calc(var(--st) + 20px)}
+/* итог в две колонки, пауза в строку */
+.zui .result .panel{display:grid;width:min(calc(100cqw - 90px),600px);grid-template-columns:1fr 1fr;column-gap:34px;align-items:center;justify-items:center;padding:28px 38px 24px}
+.zui .result .sum{grid-area:1/1;margin:0} .zui .result .sum .coins{margin:0} .zui .result .times{grid-area:2/1} .zui .result .finds{grid-area:3/1;align-self:center;justify-self:stretch;margin:14px 0 0} .zui .result .btn.main{grid-area:1/2/3/3;justify-self:stretch;align-self:center} .zui .result .btn.text{grid-area:3/2;margin:0}
+.zui .pause .panel{width:min(calc(100cqw - 90px),520px);padding:26px 34px 30px;gap:18px;flex-flow:row wrap;justify-content:space-between} .zui .pause .lvl{flex:0 0 100%;text-align:center} .zui .pause .btn.big{flex:1;height:66px} .zui .trio{gap:14px;align-self:center}

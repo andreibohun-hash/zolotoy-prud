@@ -53,28 +53,27 @@ export function createUI(root, cb = {}) {
   el.innerHTML = `
   <div class="hud hud-top"><button class="round" data-a="pause" aria-label="Пауза">${I.pause}</button>
     <div class="total"><div class="bar"></div></div>
-    <div class="clock"><b>0:00</b><span class="mini">${'<i></i>'.repeat(3)}</span></div>
+    <div class="clock"><b>0</b><small></small></div>
     <div class="plaque"></div></div>
-  <div class="ptrs"></div>
-  <div class="hud hud-bot"><div class="plinth"></div>
-    <div class="dive"><svg viewBox="-50 -50 100 100"><circle r="47" class="dk"/><circle r="40" class="tr"/>${ring(40, 'val')}<circle r="33" class="rim"/></svg>${img('bomb-mini')}</div>
-    <div class="medals"></div></div>
+  <div class="ptrs"></div><i class="probe"></i>
+  <div class="take" role="button" aria-label="Взять"><svg viewBox="-60 -60 120 120"><path d="M0 -58L-15 -40H15Z"/></svg><span></span></div>
+  <div class="hud hud-bot"><div class="dive"><svg><circle class="val"/></svg></div><div class="medals"></div></div>
   <div class="find"></div>
   <div class="scr title"><div class="logo">${img('logo')}</div>
     <div class="press"><div class="tapper">${img('hand')}</div><b>Нажми</b></div>
-    <div class="tools"><button class="btn ghost" data-a="levels">Уровни</button>
-      <button class="cheat" data-a="unlock">Открыть все уровни</button><button class="cheat" data-a="reset">Сбросить прогресс</button></div></div>
+    <div class="tools"><button class="btn ghost" data-a="levels">Залы</button>
+      <button class="cheat" data-a="unlock">Открыть все залы</button><button class="cheat" data-a="reset">Сбросить прогресс</button></div></div>
   <div class="scr choice"><div class="cards"></div></div>
   <div class="scr result"><div class="panel"></div></div>
   <div class="scr pause"><div class="panel"><div class="lvl"></div>
     <button class="btn main big" data-a="resume" aria-label="Продолжить">${I.play}</button>
     <div class="trio"><button class="round" data-a="restart" aria-label="Ещё раз">${I.again}</button>
-      <button class="round" data-a="mute" aria-label="Звук"></button><button class="round" data-a="levels" aria-label="Уровни">${I.doors}</button></div></div></div>
+      <button class="round" data-a="mute" aria-label="Звук"></button><button class="round" data-a="levels" aria-label="Залы">${I.doors}</button></div></div></div>
   <div class="scr shop"><div class="cards"></div><button class="round x" data-a="shopclose" aria-label="Закрыть">${I.close}</button></div>
   <div class="scr map"><div class="doors"></div><button class="round x" data-a="mapclose" aria-label="Закрыть">${I.close}</button>
-    <div class="tools"><button class="cheat" data-a="unlock">Открыть все уровни</button><button class="cheat" data-a="reset">Сбросить прогресс</button></div></div>
+    <div class="tools"><button class="cheat" data-a="unlock">Открыть все залы</button><button class="cheat" data-a="reset">Сбросить прогресс</button></div></div>
   <div class="hand"><div class="track"></div><div class="glove"><i class="ripple"></i>${img('hand')}</div></div>
-  <div class="fade"></div><div class="lb lb-t"></div><div class="lb lb-b"></div>
+  <div class="fade"></div><div class="lid up"></div><div class="lid dn"></div><div class="lb lb-t"></div><div class="lb lb-b"></div>
   <div class="scr cinema"><div class="skip">${I.skip}</div></div>
   <div class="toast" role="status"></div>`;
   root.append(el);
@@ -82,7 +81,7 @@ export function createUI(root, cb = {}) {
   const ui = { el };
   const d = { hudTop: $('.hud-top'), hudBot: $('.hud-bot'), bar: $('.bar'), time: $('.clock b'), mini: $$('.mini i'), plaque: $('.plaque'),
     medals: $('.medals'), dive: $('.dive'), diveVal: $('.dive .val'), find: $('.find'), hand: $('.hand'), glove: $('.glove'), track: $('.track'),
-    fade: $('.fade'), lbT: $('.lb-t'), lbB: $('.lb-b'), skip: $('.skip'), toast: $('.toast'), map: $('.map'), ptrs: $('.ptrs') };
+    fade: $('.fade'), lidU: $('.lid.up'), lidD: $('.lid.dn'), goal: $('.clock small'), lbT: $('.lb-t'), lbB: $('.lb-b'), skip: $('.skip'), toast: $('.toast'), map: $('.map'), ptrs: $('.ptrs') };
 
   let screen = 'title', back = 'play', level = { index: 0, name: '', types: [], best: null };
   let muted = false, prog = { levels: [], unlockAll: false }, finds = [];
@@ -164,6 +163,10 @@ export function createUI(root, cb = {}) {
       if (off && !e.classList.contains('off') && starsN >= 0) animate(e, [{ transform: 'scale(1)' }, { transform: 'scale(1.8)' }, { transform: 'scale(1)' }], 420);
       e.classList.toggle('off', off); }); starsN = stars; }
   };
+  let countS = '';
+  ui.setCount = (n, total) => { const s = num(n) + '|' + num(total); if (s === countS) return; countS = s; d.time.textContent = num(n); d.time.classList.toggle('long', n > 999); d.goal.textContent = num(total); };
+  let lidK = -1;
+  ui.lids = (k) => { k = +clamp(k).toFixed(3); if (k === lidK) return; lidK = k; d.lidU.style.transform = `translateY(${-101 * (1 - k)}%)`; d.lidD.style.transform = `translateY(${101 * (1 - k)}%)`; d.lidU.style.visibility = d.lidD.style.visibility = k ? 'visible' : 'hidden'; };
   const setHud = (k, auto) => {
     k = clamp(k); hudK = k; el.classList.toggle('hud-auto', !!auto);
     d.hudTop.style.transform = k === 1 ? '' : `translateY(${(-130 * (1 - k)).toFixed(1)}%)`;
@@ -196,6 +199,12 @@ export function createUI(root, cb = {}) {
   }
   ui.siloFull = (id) => { stamp(id); call('log', 'fx.start', 'silo_full:' + id); };
 
+  // ── Кнопка «взять»: на ней то, что возьмёт (или куда понесёт); cls: 'go' — стрелка «неси», 'hot' — мигает ──
+  ui.take = $('.take'); let takeK = '';
+  ui.setTake = (t, cls = '') => { const k = t + '|' + cls; if (k === takeK) return; const same = takeK.split('|')[0] === String(t); takeK = k; const b = ui.take, dn = b.classList.contains('down'); b.className = 'take ' + (t === null ? 'none' : 't-' + key(t)) + ' ' + cls + (dn ? ' down' : ''); if (!same) b.lastChild.innerHTML = t === null ? '' : img(key(t)); };
+  ui.takeAt = () => { const b = ui.take; return { x: b.offsetLeft + b.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 }; };
+  ui.safe = () => { const s = getComputedStyle($('.probe')), n = (k) => parseFloat(s[k]) || 0; return { l: n('paddingLeft'), r: n('paddingRight'), t: n('paddingTop'), b: n('paddingBottom') }; };
+
   // ── Указатели на колбы: angle — рад по экрану, 0 вправо, по часовой ───────
   const ptr = new Map();
   ui.pointers = (list = []) => {
@@ -207,6 +216,7 @@ export function createUI(root, cb = {}) {
       if (!e.on) { e.on = true; e.n.classList.add('on'); }
       const x = Math.max(PTR_PAD, Math.min(el.clientWidth - PTR_PAD, Math.round(p.x))), y = Math.round(p.y), k = `${x},${y},${(p.angle || 0).toFixed(2)}`;
       if (k !== e.k) { e.k = k; e.n.style.transform = `translate(${x}px,${y}px)`; e.a.style.transform = `rotate(${(p.angle || 0).toFixed(2)}rad)`; }
+      if (!!p.hot !== e.hot) { e.hot = !!p.hot; e.n.classList.toggle('hot', e.hot); }
     }
     for (const [t, e] of ptr) if (e.on && !seen.has(t)) { e.on = false; e.n.classList.remove('on'); }
   };
@@ -220,7 +230,7 @@ export function createUI(root, cb = {}) {
     handAnims.forEach((a) => a?.cancel()); handAnims = []; handMode = mode;
     d.hand.className = 'hand' + (mode ? ' on ' + mode : ''); if (!mode) return;
     // у нижнего края рука приходит сверху, иначе перчатка окажется под экраном
-    const over = y > el.clientHeight - 150, lift = over ? -16 : 16;
+    const over = y > el.clientHeight - 130 && mode !== 'drag', lift = over ? -16 : 16;
     const P = (px, py, s = 1, rot = -10) => ({ transform: `translate(${r(px)}px,${r(py)}px) rotate(${over ? 180 - rot + 14 : rot}deg) scale(${s})` });
     d.glove.style.transform = P(x, y).transform;
     const ripple = d.glove.firstChild;
@@ -258,12 +268,11 @@ export function createUI(root, cb = {}) {
 
   // ── Итог. best — рекорд до этой попытки (null, если первый раз) ──────────
   ui.result = (r) => {
-    const rec = r.best == null || r.time <= r.best, tr = r.treasures || finds, box = $('.result .panel');
-    box.innerHTML = `<div class="stars">${[0, 1, 2].map((i) => `<span>${img('star-big', 'off')}${i < r.stars ? img('star-big', 'on') : ''}</span>`).join('')}</div>
-      <div class="times"><span class="now${rec ? ' rec' : ''}">${img('tr-watch')}<b>${clock(r.time)}</b></span>${r.best != null ? `<span class="best">${img('tr-crown')}<b>${clock(Math.min(r.best, r.time))}</b></span>` : ''}</div>
-      <div class="coins">${img('gold')}<b>${num(r.coins)}</b></div>
+    const tr = r.finds || finds, box = $('.result .panel');
+    box.innerHTML = `<div class="sum"><div class="coins">${img('gold')}<b>${num(r.coins)}</b></div></div>
+      <div class="times"><span class="now">${img('tr-watch')}<b>${clock(r.time)}</b></span></div>
       ${tr.length ? `<div class="finds">${tr.slice(0, 6).map((t) => img('tr-' + trName(t))).join('')}</div>` : ''}
-      <button class="btn main" data-a="${r.last ? 'levels' : 'next'}">${r.last ? 'Уровни' : 'Дальше'}</button><button class="btn text" data-a="restart">${I.again}Ещё раз</button>`;
+      <button class="btn main" data-a="${r.last ? 'levels' : 'next'}">${r.last ? 'Залы' : 'Дальше'}</button><button class="btn text" data-a="levels">Залы</button>`;
     ui.screen('result');
     if (calm.matches) return;
     const on = $$('.result .stars .on'), c = box.querySelector('.coins b'); on.forEach((s) => { s.style.visibility = 'hidden'; });
@@ -278,11 +287,11 @@ export function createUI(root, cb = {}) {
   ui.setProgress = (p) => { prog = { ...prog, ...p }; if (p.muted !== undefined) { muted = p.muted; paintMute(); } paintProgress(); };
   function paintProgress() {
     const ls = prog.levels.length ? prog.levels : Array.from({ length: LEVEL_COUNT }, (_, i) => ({ stars: 0, open: !i }));
-    el.classList.toggle('has-progress', !!prog.unlockAll || ls.some((l, i) => l.stars > 0 || (i && l.open)));
+    el.classList.toggle('has-progress', !!prog.unlockAll || ls.some((l, i) => l.pct > 0 || (i && l.open)));
     $('.doors').innerHTML = ls.map((l, i) => { const open = l.open || prog.unlockAll || i === 0;
-      return `<button class="door${open ? '' : ' locked'}" data-a="level" data-i="${i}" ${open ? '' : 'disabled'} aria-label="Уровень ${i + 1}${l.name ? ': ' + l.name : ''}"><span class="face">${img('door')}${open ? `<b>${i + 1}</b>` : img('lock', 'lock')}</span>
-        <span class="mini">${[0, 1, 2].map((s) => `<i class="${s < (l.stars || 0) ? '' : 'off'}"></i>`).join('')}</span></button>`; }).join('');
-    $$('[data-a=unlock]').forEach((b) => { b.textContent = prog.unlockAll ? 'Закрыть уровни' : 'Открыть все уровни'; b.classList.toggle('on', !!prog.unlockAll); });
+      return `<button class="door${open ? '' : ' locked'}" data-a="level" data-i="${i}" ${open ? '' : 'disabled'} aria-label="Зал ${i + 1}${l.name ? ': ' + l.name : ''}"><span class="face">${img('door')}${open ? `<b>${i + 1}</b>` : img('lock', 'lock')}</span>
+        <span class="done"><i style="width:${Math.round((l.pct || 0) * 100)}%"></i></span></button>`; }).join('');
+    $$('[data-a=unlock]').forEach((b) => { b.textContent = prog.unlockAll ? 'Закрыть залы' : 'Открыть все залы'; b.classList.toggle('on', !!prog.unlockAll); });
   }
   function openMap() { paintProgress(); el.classList.add('map-on'); call('log', 'screen', 'levels'); }
   function closeMap() { el.classList.remove('map-on'); }
@@ -292,7 +301,7 @@ export function createUI(root, cb = {}) {
   const acts = {
     pause() { ui.screen('pause'); call('onPause', true); },
     resume() { ui.screen(back === 'pause' ? 'play' : back); call('onPause', false); },
-    restart() { closeMap(); call('onRestart'); },
+    restart(b) { if (performance.now() < resetAt) { resetAt = 0; b.classList.remove('sure'); closeMap(); call('onRestart'); return; } resetAt = performance.now() + RESET_MS; b.classList.add('sure'); setTimeout(() => b.classList.remove('sure'), RESET_MS); ui.toast('Начать зал заново? Нажми ещё раз'); },
     mute() { muted = !muted; paintMute(); call('onMute', muted); },
     levels: openMap, mapclose: closeMap,
     next() { call('onNext'); },
