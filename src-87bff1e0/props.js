@@ -147,6 +147,13 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
     if (OPENS[it.id]) { pose(it, 9); } else it.root.visible = false;
   }
 
+  /* Разборка: вещь в руках (hold), на постаменте (place); root двигает ведущий, здесь только блик и открывание */
+  const item = n => items.find(i => i.f.n === n);
+  function free(n, b) { const it = item(n); if (it) it.free = b; }
+  function hold(n) { const it = item(n); if (it) { it.held = true; it.star.visible = false; } return it ? it.root : null; }
+  function place(n, x, y, z, yaw, now) { const it = item(n); if (!it) return; it.held = false; it.placed = true; it.root.position.set(x, y, z); it.root.rotation.set(0, yaw, 0); it.root.scale.setScalar(1); it.t = now ? 9 : 0; }
+  function shine1(it, t, k) { const c = ((t + it.phase) % 3.2) / 3.2, sw = span(c, 0, .3); it.U.uSweep.value = -.7 + sw * 2.1; it.U.uGlint.value = Math.sin(Math.PI * sw) * .5 * k; it.U.uRim.value = .12 + k * .08; }
+
   function collect(n) {
     const it = items.find(i => i.f.n === n) || items[n]; if (!it || it.t >= 0 || it.done) return;
     it.t = 0; it.k = 0; it.body.scale.set(1, 1, 1); it.star.visible = false; it.U.uGlint.value = 0;
@@ -220,6 +227,8 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
 
   function update(dt, t, core) {
     for (const it of items) {
+      if (it.placed) { if (it.t < 9) it.t += dt; if (OPENS[it.id]) pose(it, it.t); else { const q = Math.sin(Math.PI * span(it.t, 0, .3)); it.body.scale.set(1 + q * .1, 1 - q * .14, 1 + q * .1); } shine1(it, t, 1); continue; }
+      if (it.held) { it.body.scale.set(1, 1, 1); shine1(it, t, .6); continue; }
       if (it.done) { if (OPENS[it.id]) ride(it, dt, core), it.halo.material.opacity = .05 + Math.sin(t * 2.1 + it.phase) * .015; continue; }
       if (it.t >= 0) {
         it.t += dt;
@@ -228,7 +237,7 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
         continue;
       }
       // пока не взята: из-под монет видно — дышит и ловит блик; засыпана — стоит как влитая
-      const f = it.f, out = !core || !core.height || core.height(f.x, f.z) < f.h * .82;
+      const f = it.f, out = core && core.height ? core.height(f.x, f.z) < f.h * .82 : !!it.free;
       it.k += ((out ? 1 : 0) - it.k) * (1 - Math.exp(-dt * 5)); if (it.k < .002) it.k = 0;
       const k = it.k, br = Math.sin(t * 2.6 + it.phase) * k;
       it.body.scale.set(1 - br * .012, 1 + br * .024, 1 - br * .012);
@@ -240,5 +249,5 @@ export async function loadProps({ base = 'assets/props/', renderer } = {}) {
     }
   }
 
-  return { setLevel, collect, update, tray };
+  return { setLevel, collect, update, tray, item, free, hold, place };
 }

@@ -86,7 +86,7 @@ export function createCinema({ THREE, stage, duck, vault, coins, sound, ui, fx, 
     CP.x += b * (.018 * Math.sin(T * 1.13) + .01 * Math.sin(T * 2.31 + 1)); CP.y += b * (.016 * Math.sin(T * 1.37 + 2) + .008 * Math.sin(T * 2.9)); PL.x += b * .02 * Math.sin(T * .91 + 4); PL.y += b * .02 * Math.sin(T * 1.21 + 1);
     quake *= Math.exp(-real * 5.5); if (quake > .002) { const q = quake * e, w = stage.time * 31; CP.x += Math.sin(w * 1.3) * q * .09; CP.y += Math.sin(w * 1.7 + 1) * q * .09; PL.x += Math.sin(w * 1.1 + 2) * q * .07; PL.y += Math.sin(w * 1.5) * q * .07; }
     if (pool && !S.free) CP.y = Math.max(CP.y, seaAt(CP.x, CP.z) + .16);            // объектив не ныряет в золото
-    cam.position.copy(CP); cam.up.set(0, 1, 0); cam.lookAt(PL); if (k[7]) cam.rotateZ(k[7]); if (Math.abs(cam.fov - k[6]) > .001) { cam.fov = k[6]; cam.updateProjectionMatrix(); }
+    cam.position.copy(CP); cam.up.set(0, 1, 0); cam.lookAt(PL); if (k[7]) cam.rotateZ(k[7]); const lens = k[6] * (k[6] > 60 ? 1 : .88); if (Math.abs(cam.fov - lens) > .001) { cam.fov = lens; cam.updateProjectionMatrix(); }
   }
   const shake = a => { quake = Math.min(1.6, Math.max(quake, a)); };
 
@@ -339,7 +339,7 @@ let finds = null; const propsVis = b => { if (finds) for (const o of finds) o.vi
   /* ══ внешний вызов ══ */
   const O = {
     active: false,
-    title, intro(level) { const L = LEVELS[level]; if (vault.exterior && !atDoor) vault.exterior.open(0); return level === 0 ? intro1(L) : introN(level, L); }, outro,
+    title, intro(level) { const L = LEVELS[level].film; if (vault.exterior && !atDoor) vault.exterior.open(0); return level === 0 ? intro1(L) : introN(level, L); }, outro,
     skip() { if (!run || skipT >= 0 || !run.resolve || run.dur > 1e8) return; skipT = 0; sound.play('whoosh', { v: .5 }); },
     stop() { if (!run) return; skipT = 0; atDoor = false; stage.grade.fade = 0; settle(); skipT = -1; O.active = false; run = null; },
     get time() { return run ? run.t : -1; }, get info() { return run ? { t: +run.t.toFixed(3), dur: run.dur, shots: run.shots.map(s => +s.t0.toFixed(2)), pool: !!pool } : null; },

@@ -29,7 +29,7 @@ function coinGeo(k, lod) {
 }
 
 /* ── материалы: металл с рельефом; нужный магниту сорт дрожит и светится, волна по завалу при смене сорта ── */
-const LOOK = [
+export const LOOK = [
   { color: '#ffbe3c', metalness: 1, roughness: .27, glow: '#ffb020', env: 1.2 }, { color: '#e6edf8', metalness: 1, roughness: .25, glow: '#cfe2ff', env: 1.0 }, { color: '#e87a50', metalness: 1, roughness: .36, glow: '#ff7440', env: .95 },
   { color: '#0aa65a', metalness: .15, roughness: .1, glow: '#28ffa0', env: 1.6 }, { color: '#e0103c', metalness: .15, roughness: .1, glow: '#ff4a78', env: 1.6 },
 ];
@@ -48,10 +48,10 @@ export async function loadCoins(R, base = 'assets/coins/') {
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 iPos, iRot; uniform float uT, uAct; uniform vec4 uMag, uPulse; varying float vShade, vGlow; vec3 qr(vec4 q, vec3 v){ return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }`)
         .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = qr(iRot, normal);')
-        .replace('#include <begin_vertex>', `vec3 transformed = qr(iRot, position) + iPos.xyz; vShade = iPos.w;
+        .replace('#include <begin_vertex>', `vec3 transformed = qr(iRot, position) + iPos.xyz; vShade = iPos.w; float hg = step(1.5, vShade), gg = hg * (vShade - 2.); vShade = mix(vShade, 1., hg);   // тень > 2 — монета подсвечена на (тень − 2)
           float hs = fract(sin(dot(iRot.xy, vec2(41.3, 17.7))) * 91.7), dm = distance(iPos.xz, uMag.xy), dp = distance(iPos.xz, uPulse.xy);
           float mk = uAct * uMag.w * smoothstep(uMag.z, uMag.z * .35, dm) * step(vShade, 1.01), wv = uAct * uPulse.w * exp(-pow((dp - uPulse.z) * 1.6, 2.));
-          transformed.y += mk * (.02 + .022 * sin(uT * 46. + hs * 40.)) + wv * .12; vGlow = mk * (.55 + .45 * sin(uT * 9. + hs * 6.)) * .26 + wv * .9;`);
+          transformed.y += mk * (.02 + .022 * sin(uT * 46. + hs * 40.)) + wv * .12; vGlow = mk * (.55 + .45 * sin(uT * 9. + hs * 6.)) * .26 + wv * .9 + gg;`);
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n varying float vShade, vGlow; uniform vec3 uGlow;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= min(vShade, 1.);')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += uGlow * vGlow;')
